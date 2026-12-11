@@ -1,0 +1,36 @@
+.legal {
+  padding-top: 96px;
+  padding-bottom: var(--section-y);
+}
+
+.legal-inner {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.legal-inner > .mono-tag,
+.legal-updated {
+  color: var(--text-muted);
+}
+
+.legal-inner section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.legal-inner section p,
+.legal-inner li {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-700);
+}
+
+.legal-inner ul {
+  margin: 0;
+  padding-left: 20px;
+}

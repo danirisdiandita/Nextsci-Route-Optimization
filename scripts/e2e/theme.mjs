@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // End-to-end test of the light, dark, and system theme switch in a running app.
 //   node scripts/e2e/theme.mjs <url>
-// Works on the dashboard sign-in screen and on the website. Exits 1 if any check fails.
+// Works on the dashboard sign-in screen. The website has no theme switch. Exits 1 if any check fails.
 // Set CHROME to the browser binary if it is not in the default location.
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'

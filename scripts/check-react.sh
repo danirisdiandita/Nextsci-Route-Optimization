@@ -26,7 +26,7 @@ for line in sys.stdin:
 # Hook folders: src/hooks/ for shared hooks, src/features/<name>/hooks/ for one feature's hooks.
 hooks='(hooks|features/[^/]+/hooks)/'
 
-for app in dashboard frontend; do
+for app in next-router/dashboard landing-page; do
   # 1. TanStack Query is used only inside hooks. main.tsx may create the client and provider.
   #    app/router.tsx may read the client from router context: route guards run outside React, so they cannot call a hook.
   bad=$(src "from ['\"]@tanstack/react-query['\"]" | grep -vE "^$app/src/($hooks|main\.tsx:|app/router\.tsx:)")

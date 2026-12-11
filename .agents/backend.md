@@ -1,11 +1,11 @@
 # Backend layout
 
-The Django backend is split into one app per business domain under `backend/apps/`. Every app has the same internal layout, and dependencies point in one direction. These rules keep the backend easy to navigate as it grows from one app to a dozen. `scripts/check.sh` runs `lint-imports`, which enforces the numbered rules with the contracts in `backend/.importlinter`.
+The Django backend is split into one app per business domain under `next-router/backend/apps/`. Every app has the same internal layout, and dependencies point in one direction. These rules keep the backend easy to navigate as it grows from one app to a dozen. `scripts/check.sh` runs `lint-imports`, which enforces the numbered rules with the contracts in `next-router/backend/.importlinter`.
 
 ## Folders
 
 ```text
-backend/
+next-router/backend/
 ├── config/                 Project wiring only: settings, root URLs, ASGI and WSGI
 │   ├── settings/           base.py (shared), dev.py (default), prod.py
 │   └── urls.py             Mounts each app's api/urls.py under /api/v1/<app>/
@@ -36,7 +36,7 @@ Run the generator from the repository root. Do not run `startapp` by hand.
 scripts/new-backend-app.sh fleet
 ```
 
-The generator creates `backend/apps/fleet/` in the layout above. It adds the app to `INSTALLED_APPS` and mounts its URLs at `/api/v1/fleet/`. It refuses to overwrite an existing app.
+The generator creates `next-router/backend/apps/fleet/` in the layout above. It adds the app to `INSTALLED_APPS` and mounts its URLs at `/api/v1/fleet/`. It refuses to overwrite an existing app.
 
 ## Rules
 
@@ -66,8 +66,8 @@ These rules need judgment, so no script checks them:
 | 2 | `fleet` | Depots, vehicles and their capacity, drivers, shifts, breaks, and skills |
 | 1 | `accounts` | Users, sign-in, and JWT tokens |
 
-The `domain-order` contract in `backend/.importlinter` lists the same order. If a new feature needs a different order, change the table and the contract in the same commit.
+The `domain-order` contract in `next-router/backend/.importlinter` lists the same order. If a new feature needs a different order, change the table and the contract in the same commit.
 
 ## The route solver
 
-Keep the optimization code in a plain Python package, `backend/engine/`, that never imports Django. The `routing` app turns models into the engine's input types, calls the engine, and saves the result. This keeps the solver fast to test and possible to replace. When you create `backend/engine/`, add it to `root_packages` in `backend/.importlinter`, and add a `forbidden` contract that stops it from importing `django`, `rest_framework`, and `apps`.
+Keep the optimization code in a plain Python package, `next-router/backend/engine/`, that never imports Django. The `routing` app turns models into the engine's input types, calls the engine, and saves the result. This keeps the solver fast to test and possible to replace. When you create `next-router/backend/engine/`, add it to `root_packages` in `next-router/backend/.importlinter`, and add a `forbidden` contract that stops it from importing `django`, `rest_framework`, and `apps`.

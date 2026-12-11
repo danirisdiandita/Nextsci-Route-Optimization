@@ -1,11 +1,11 @@
 name: Deploy landing page to Railway
 
-# Deploys only the project website in frontend/. The dashboard, backend, and mobile app are self-hosted and never deploy from here.
+# Deploys only the project website in landing-page/. The dashboard, backend, and mobile app are self-hosted and never deploy from here.
 on:
   push:
     branches: [main]
     paths:
-      - "frontend/**"
+      - "landing-page/**"
       - ".github/workflows/landing-railway.yml"
   workflow_dispatch:
 
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend
+        working-directory: landing-page
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,5 +33,5 @@ jobs:
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
           RAILWAY_SERVICE_ID: ${{ secrets.RAILWAY_LANDING_PAGE_SERVICE_ID }}
-        # Uploads frontend/ only; Railway builds frontend/Dockerfile. The project token pins project and environment.
+        # Uploads landing-page/ only; Railway builds landing-page/Dockerfile. The project token pins project and environment.
         run: railway up --ci --detach --service "$RAILWAY_SERVICE_ID"

@@ -6,14 +6,14 @@ Accounts use an email address and a password. There is no username.
 
 ## Before you start
 
-- The API server runs and has applied its migrations. With Docker Compose, the `backend` service does this when it starts. Without Docker, run `moon run backend:migrate`, or `.venv/bin/python manage.py migrate` in `backend/`. `moon run backend:createsuperuser` applies them for you.
+- The API server runs and has applied its migrations. With Docker Compose, the `backend` service does this when it starts. Without Docker, run `moon run backend:migrate`, or `.venv/bin/python manage.py migrate` in `next-router/backend/`. `moon run backend:createsuperuser` applies them for you.
 - You know which way you run the stack: with Docker Compose, or directly on your computer. Each step below shows both.
 
 ## 1. Create the master admin
 
 Run `createsuperuser`. It asks for an email address and a password, then prints `Superuser created successfully.`
 
-With Docker Compose:
+With Docker Compose, from `next-router/`:
 
 ```bash
 docker compose exec router-backend python manage.py createsuperuser
@@ -30,7 +30,7 @@ This task installs the backend's packages and applies migrations first, so it al
 Without moon:
 
 ```bash
-cd backend
+cd next-router/backend
 .venv/bin/python manage.py createsuperuser
 ```
 
@@ -51,7 +51,7 @@ If the email address already has an account, the command stops with `That email 
 
 1. Open the dashboard. In development it runs at http://localhost:5174.
 2. Enter the master admin's email address and password.
-3. Select **Sign in**. The dashboard opens **Routes** and shows your email address at the bottom of the sidebar. If you opened a link to another screen, such as `/drivers`, it opens that screen instead.
+3. Select **Sign in**. The dashboard opens **Get started**, the setup checklist, until a day has been planned, and **Today** after that. It shows your email address at the bottom of the sidebar. If you opened a link to another screen, such as `/drivers`, it opens that screen instead.
 
 ## 3. Add accounts for your team
 
@@ -78,7 +78,7 @@ Run `changepassword` with the account's email address. It asks for the new passw
 docker compose exec router-backend python manage.py changepassword admin@example.com
 ```
 
-Without Docker, run `.venv/bin/python manage.py changepassword admin@example.com` in `backend/`. The master admin can also set a new password on the user's page in the admin site.
+Without Docker, run `.venv/bin/python manage.py changepassword admin@example.com` in `next-router/backend/`. The master admin can also set a new password on the user's page in the admin site.
 
 ## Troubleshooting
 
@@ -89,7 +89,7 @@ The database was migrated before the project switched to email accounts. Django 
 ```bash
 dropdb -h localhost -U postgres nextsci
 createdb -h localhost -U postgres nextsci
-cd backend && .venv/bin/python manage.py migrate
+cd next-router/backend && .venv/bin/python manage.py migrate
 ```
 
 > [!CAUTION]

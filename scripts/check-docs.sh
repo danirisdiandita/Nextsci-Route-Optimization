@@ -15,7 +15,7 @@ def err(msg):
 
 # Tracked and new files, minus anything gitignored (such as personal notes in .agents/).
 tracked = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "*.md"], capture_output=True, text=True, check=True).stdout.split()
-docs = [p for p in tracked if not p.startswith(("frontend/node_modules", "dashboard/node_modules", "mobile/node_modules"))]
+docs = [p for p in tracked if Path(p).exists() and not p.startswith(("landing-page/node_modules", "next-router/dashboard/node_modules", "next-router/mobile/node_modules"))]
 
 # 1. Every doc in .agents/ is listed in both indexes.
 index = Path(".agents/README.md").read_text()

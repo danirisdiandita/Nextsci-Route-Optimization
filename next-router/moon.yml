@@ -1,0 +1,16 @@
+$schema: 'https://moonrepo.dev/schemas/project.json'
+
+tasks:
+  db:
+    command: 'docker compose up -d --wait router-db'
+    options:
+      cache: false
+      runInCI: false
+  dev:
+    command: 'noop'
+    deps:
+      - '~:db'
+      - 'backend:dev'
+      - 'dashboard:dev'
+      - 'mobile:dev'
+    preset: 'server'

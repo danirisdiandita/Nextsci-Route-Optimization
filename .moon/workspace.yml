@@ -1,6 +1,8 @@
 $schema: 'https://moonrepo.dev/schemas/workspace.json'
 
 projects:
-  backend: 'backend'
-  frontend: 'frontend'
-  dashboard: 'dashboard'
+  landing-page: 'landing-page'
+  router: 'next-router'
+  backend: 'next-router/backend'
+  dashboard: 'next-router/dashboard'
+  mobile: 'next-router/mobile'
