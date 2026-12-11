@@ -4,7 +4,7 @@
 # Set COLOR_SCHEME=light or COLOR_SCHEME=dark to take the screenshots in that theme.
 # Set E2E_API_PORT, E2E_DASHBOARD_PORT, and E2E_CHROME_PORT to run beside another copy of this script.
 # Creates a throwaway database and user, starts Django and the dashboard on spare ports,
-# runs scripts/e2e/signin.mjs, tour.mjs, stops.mjs, setup.mjs, routes.mjs, and assistant.mjs, and removes everything it created, even when a step fails.
+# runs scripts/e2e/language.mjs, signin.mjs, tour.mjs, stops.mjs, setup.mjs, routes.mjs, and assistant.mjs, and removes everything it created, even when a step fails.
 # Needs: PostgreSQL reachable with the credentials in next-router/.env, next-router/backend/.venv, next-router/dashboard/node_modules, Chrome.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -67,6 +67,8 @@ wait_for "http://localhost:$api_port/admin/login/"
 wait_for "http://localhost:$dash_port/"
 start_chrome
 
+echo "== English and Indonesian switch"
+node "$root/scripts/e2e/language.mjs" "http://localhost:$dash_port/sign-in"
 echo "== sign-in flow"
 node "$root/scripts/e2e/signin.mjs" "$cdp_port" "http://localhost:$dash_port/" "$out" "$email" "$password"
 echo "== tour of every screen on the mock data"

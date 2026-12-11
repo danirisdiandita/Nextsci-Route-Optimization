@@ -12,7 +12,9 @@ import { useDeleteOrder } from '@/features/stops/hooks/useDeleteOrder'
 import { useOrder } from '@/features/stops/hooks/useOrder'
 import { useUpdateOrder } from '@/features/stops/hooks/useUpdateOrder'
 import { draftOf } from '@/features/stops/stopForm'
-import { stopStatusLabel, stopStatusOf } from '@/features/stops/stopList'
+import { stopsMessages } from '@/features/stops/messages'
+import { stopStatusOf } from '@/features/stops/stopList'
+import { useMessages } from '@/hooks/useMessages'
 
 /** One stop: edit its fields, see where its address landed, or delete it. */
 export function StopPage({ orderId }: { orderId: OrderId }) {
@@ -21,6 +23,8 @@ export function StopPage({ orderId }: { orderId: OrderId }) {
   const update = useUpdateOrder()
   const remove = useDeleteOrder()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const m = useMessages(stopsMessages)
+  const t = m.stopPage
 
   if (!order) {
     return (
@@ -29,7 +33,7 @@ export function StopPage({ orderId }: { orderId: OrderId }) {
           <div className="grid justify-items-start gap-4">
             <ErrorNotice error={error} />
             <Button variant="outline" nativeButton={false} render={<Link to="/stops" />}>
-              Back to stops
+              {t.backToStops}
             </Button>
           </div>
         ) : (
@@ -52,8 +56,8 @@ export function StopPage({ orderId }: { orderId: OrderId }) {
               { orderId, patch },
               {
                 onSuccess: (saved) =>
-                  toast.success('Stop saved', {
-                    description: saved.addressRaw !== order.addressRaw ? `New address: ${stopStatusLabel[stopStatusOf(saved.geocode)].toLowerCase()}.` : undefined,
+                  toast.success(t.saved, {
+                    description: saved.addressRaw !== order.addressRaw ? t.newAddress(m.status[stopStatusOf(saved.geocode)]) : undefined,
                   }),
               },
             )
@@ -61,10 +65,10 @@ export function StopPage({ orderId }: { orderId: OrderId }) {
           actions={
             <>
               <Button type="button" variant="destructive" onClick={() => setConfirmDelete(true)}>
-                Delete stop
+                {t.deleteStop}
               </Button>
               <Button type="submit" disabled={update.isPending}>
-                {update.isPending ? 'Saving' : 'Save changes'}
+                {update.isPending ? t.saving : t.saveChanges}
               </Button>
             </>
           }
@@ -75,15 +79,15 @@ export function StopPage({ orderId }: { orderId: OrderId }) {
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title={`Delete ${order.customer}?`}
-        description="The stop leaves the stop list and any draft plan. A stop on a route already sent to a driver cannot be deleted."
-        confirmLabel="Delete stop"
+        title={t.deleteTitle(order.customer)}
+        description={t.deleteBody}
+        confirmLabel={t.deleteStop}
         destructive
         pending={remove.isPending}
         onConfirm={() =>
           remove.mutate(orderId, {
             onSuccess: () => {
-              toast.success(`Deleted ${order.customer}`)
+              toast.success(t.deleted(order.customer))
               void navigate({ to: '/stops' })
             },
           })

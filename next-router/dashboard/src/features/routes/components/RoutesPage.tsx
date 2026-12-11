@@ -9,16 +9,16 @@ import { RouteMap, type MapStop } from '@/components/RouteMap'
 import { Button } from '@/components/ui/button'
 import { PlanHeader } from '@/features/routes/components/PlanHeader'
 import { UnassignedList } from '@/features/routes/components/UnassignedList'
+import { routesMessages } from '@/features/routes/messages'
 import { useCurrentPlan } from '@/hooks/useCurrentPlan'
 import { useDepots } from '@/hooks/useDepots'
 import { useDispatches } from '@/hooks/useDispatches'
 import { useDrivers } from '@/hooks/useDrivers'
+import { useMessages } from '@/hooks/useMessages'
 import { useOrders } from '@/hooks/useOrders'
 import { useVehicles } from '@/hooks/useVehicles'
 import { orderLocation, routePaths, stopCount } from '@/lib/route'
 import { formatMinute } from '@/lib/time'
-
-const channelLabel = { app: 'App', sms: 'SMS', whatsapp: 'WhatsApp' } as const
 
 /** The planned day: totals, each driver's route, the stops left over, and the map. */
 export function RoutesPage() {
@@ -30,17 +30,20 @@ export function RoutesPage() {
 }
 
 export function NoPlan() {
+  const m = useMessages(routesMessages)
   return (
-    <EmptyState icon={RouteIcon} title="No routes yet">
-      <p className="mt-2 max-w-[440px] text-balance text-muted-foreground">Plan a day to see each driver's route here.</p>
+    <EmptyState icon={RouteIcon} title={m.routesPage.noRoutes}>
+      <p className="mt-2 max-w-[440px] text-balance text-muted-foreground">{m.routesPage.noRoutesBody}</p>
       <Button className="mt-6" nativeButton={false} render={<Link to="/routes/new" />}>
-        Plan routes
+        {m.common.planRoutes}
       </Button>
     </EmptyState>
   )
 }
 
 function PlannedRoutes({ view }: { view: PlanView }) {
+  const m = useMessages(routesMessages)
+  const t = m.routesPage
   const { data: depots } = useDepots()
   const { data: orders = [] } = useOrders()
   const { data: drivers = [] } = useDrivers()
@@ -73,22 +76,22 @@ function PlannedRoutes({ view }: { view: PlanView }) {
     <section className="flex flex-1 flex-col">
       <PlanHeader view={view} current="map" />
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-b px-4 py-3 sm:grid-cols-3 lg:grid-cols-5 lg:px-6">
-        <Stat label="Routes" value={String(view.routes.length)} />
-        <Stat label="Stops planned" value={`${allStops.length} / ${allStops.length + view.unassigned.length}`} />
-        <Stat label="Distance" value={`${Math.round(km)} km`} />
-        <Stat label="Last driver back" value={lastBack === null ? '–' : formatMinute(lastBack)} />
-        <Stat label="Late stops" value={String(late)} tone={late ? 'danger' : 'success'} />
+        <Stat label={t.routes} value={String(view.routes.length)} />
+        <Stat label={t.stopsPlanned} value={`${allStops.length} / ${allStops.length + view.unassigned.length}`} />
+        <Stat label={t.distance} value={`${Math.round(km)} km`} />
+        <Stat label={t.lastBack} value={lastBack === null ? '–' : formatMinute(lastBack)} />
+        <Stat label={t.lateStops} value={String(late)} tone={late ? 'danger' : 'success'} />
       </dl>
       <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
         <div className="flex flex-col border-b lg:w-[400px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
-          <table className="w-full text-sm" aria-label="Routes">
+          <table className="w-full text-sm" aria-label={t.routes}>
             <thead className="text-left text-xs text-muted-foreground">
               <tr>
-                <th className="px-4 py-2 font-medium lg:pl-6">Driver</th>
-                <th className="px-2 py-2 font-medium">Stops</th>
-                <th className="px-2 py-2 font-medium">Trips</th>
-                <th className="px-2 py-2 font-medium">Back</th>
-                {sent && <th className="px-2 py-2 font-medium">Sent</th>}
+                <th className="px-4 py-2 font-medium lg:pl-6">{m.common.driver}</th>
+                <th className="px-2 py-2 font-medium">{m.common.stops}</th>
+                <th className="px-2 py-2 font-medium">{t.trips}</th>
+                <th className="px-2 py-2 font-medium">{t.back}</th>
+                {sent && <th className="px-2 py-2 font-medium">{t.sent}</th>}
               </tr>
             </thead>
             <tbody>
@@ -114,14 +117,14 @@ function PlannedRoutes({ view }: { view: PlanView }) {
                         onBlur={() => setHovered(null)}
                       >
                         <RouteDot color={route.color} />
-                        {driver?.name.split(' ')[0] ?? 'Driver'}
-                        {vehicle && vehicle.kind !== 'motorbike' && <span className="font-normal text-muted-foreground">{`· ${vehicle.kind}`}</span>}
+                        {driver?.name.split(' ')[0] ?? m.common.driver}
+                        {vehicle && vehicle.kind !== 'motorbike' && <span className="font-normal text-muted-foreground">{`· ${t.vehicleKinds[vehicle.kind]}`}</span>}
                       </button>
                     </td>
                     <td className="px-2 py-2.5 tabular-nums">{stopCount(route)}</td>
                     <td className="px-2 py-2.5 tabular-nums">{route.trips.length}</td>
                     <td className="px-2 py-2.5 tabular-nums">{formatMinute(route.end)}</td>
-                    {sent && <td className="px-2 py-2.5 text-muted-foreground">{dispatch ? channelLabel[dispatch.channel] : 'Not sent'}</td>}
+                    {sent && <td className="px-2 py-2.5 text-muted-foreground">{dispatch ? t.channels[dispatch.channel] : t.notSent}</td>}
                   </tr>
                 )
               })}
@@ -132,7 +135,7 @@ function PlannedRoutes({ view }: { view: PlanView }) {
         {depot && (
           <RouteMap
             className="min-h-[360px] flex-1"
-            label={`Map of ${view.routes.length} routes from ${depot.name}`}
+            label={t.mapLabel(view.routes.length, depot.name)}
             depot={depot.location}
             routes={view.routes.filter((r) => r.id === focus).map((r) => ({ id: r.id, color: r.color, paths: routePaths(r, byId, depot.location) }))}
             stops={stops}

@@ -9,10 +9,12 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { goalCopy, planSummary } from '@/features/routes/plan'
+import { routesMessages } from '@/features/routes/messages'
+import { planSummary } from '@/features/routes/plan'
 import { useCreatePlan } from '@/hooks/useCreatePlan'
 import { useDepots } from '@/hooks/useDepots'
 import { useDrivers } from '@/hooks/useDrivers'
+import { useMessages } from '@/hooks/useMessages'
 import { useOrders } from '@/hooks/useOrders'
 import { useVehicles } from '@/hooks/useVehicles'
 import { formatWindow, todayDay } from '@/lib/time'
@@ -34,6 +36,8 @@ function PlanSettingsForm() {
   const { data: vehicles = [] } = useVehicles()
   const { data: orders = [] } = useOrders()
   const create = useCreatePlan()
+  const m = useMessages(routesMessages)
+  const t = m.newPlan
   const [day, setDay] = useState<Day>(todayDay)
   const [depotId, setDepotId] = useState<DepotId | null>(depots[0]?.id ?? null)
   const [driverIds, setDriverIds] = useState<DriverId[]>(() => drivers.filter((d) => d.active && d.vehicleId).map((d) => d.id))
@@ -44,7 +48,7 @@ function PlanSettingsForm() {
   const summary = planSummary(orders, drivers, vehicles, driverIds)
   const reloadsNeeded = summary.load > summary.capacity
   const serviceMinutes = Number(serviceText)
-  const serviceError = serviceText.trim() === '' || !Number.isInteger(serviceMinutes) || serviceMinutes < 0 ? 'Enter whole minutes, such as 4.' : null
+  const serviceError = serviceText.trim() === '' || !Number.isInteger(serviceMinutes) || serviceMinutes < 0 ? t.serviceError : null
   const toggle = (id: DriverId) => setDriverIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
   const offNames = drivers.filter((d) => d.vehicleId && !driverIds.includes(d.id)).map((d) => d.name.split(' ')[0])
   const submit = () => {
@@ -65,12 +69,12 @@ function PlanSettingsForm() {
       <div className="grid gap-6">
         <div className="flex flex-wrap gap-4">
           <div className="grid gap-2">
-            <Label htmlFor="plan-day">Date</Label>
+            <Label htmlFor="plan-day">{t.date}</Label>
             <Input id="plan-day" type="date" className="w-[200px]" value={day} required onChange={(e) => e.target.value && setDay(e.target.value as Day)} />
           </div>
           {depots.length > 1 && (
             <div className="grid gap-2">
-              <Label htmlFor="plan-depot">Depot</Label>
+              <Label htmlFor="plan-depot">{t.depot}</Label>
               <Select value={depotId} onValueChange={(v) => setDepotId(v as DepotId)} items={depots.map((d) => ({ value: d.id, label: d.name }))}>
                 <SelectTrigger id="plan-depot" className="w-[240px]">
                   <SelectValue />
@@ -89,7 +93,7 @@ function PlanSettingsForm() {
 
         <fieldset className="grid gap-2">
           <div className="flex items-center justify-between">
-            <legend className="text-sm font-[560]">Drivers</legend>
+            <legend className="text-sm font-[560]">{t.drivers}</legend>
             <Button
               type="button"
               variant="link"
@@ -97,14 +101,14 @@ function PlanSettingsForm() {
               className="text-brand"
               onClick={() => setDriverIds(drivers.filter((d) => d.vehicleId).map((d) => d.id))}
             >
-              Select all
+              {t.selectAll}
             </Button>
           </div>
           <div className="flex flex-wrap gap-2">
             {drivers.map((d) => {
               const on = driverIds.includes(d.id)
               const first = d.name.split(' ')[0]
-              const note = !d.vehicleId ? ' · no vehicle' : !d.active ? ' · off today' : ''
+              const note = !d.vehicleId ? t.noVehicle : !d.active ? t.offToday : ''
               return (
                 <button
                   key={d.id}
@@ -121,18 +125,18 @@ function PlanSettingsForm() {
               )
             })}
           </div>
-          {!drivers.length && <p className="text-sm text-muted-foreground">Add drivers before you plan.</p>}
+          {!drivers.length && <p className="text-sm text-muted-foreground">{t.addDriversFirst}</p>}
         </fieldset>
 
         <fieldset className="grid gap-2">
-          <legend className="mb-2 text-sm font-[560]">Goal</legend>
+          <legend className="mb-2 text-sm font-[560]">{t.goal}</legend>
           <RadioGroup value={goal} onValueChange={(v) => setGoal(v as PlanGoal)} className="gap-0 overflow-hidden rounded-lg border bg-card">
             {planGoals.map((g) => (
               <Label key={g} className="flex cursor-pointer items-start gap-3 border-t px-4 py-3 font-normal first:border-t-0 has-data-checked:bg-muted">
                 <RadioGroupItem value={g} className="mt-0.5" />
                 <span className="grid gap-0.5">
-                  <span className="font-[560]">{goalCopy[g].title}</span>
-                  <span className="text-xs text-muted-foreground">{goalCopy[g].hint}</span>
+                  <span className="font-[560]">{m.goals[g].title}</span>
+                  <span className="text-xs text-muted-foreground">{m.goals[g].hint}</span>
                 </span>
               </Label>
             ))}
@@ -140,27 +144,27 @@ function PlanSettingsForm() {
         </fieldset>
 
         <fieldset className="grid gap-2">
-          <legend className="mb-2 text-sm font-[560]">Rules</legend>
+          <legend className="mb-2 text-sm font-[560]">{t.rules}</legend>
           <div className="overflow-hidden rounded-lg border bg-card">
             <Rule
               id="rule-reloads"
-              title="Return to depot to reload"
+              title={t.reloadTitle}
               hint={
                 reloadsNeeded
-                  ? `Needed today. ${summary.load} boxes, ${summary.capacity} per trip${offNames.length ? ` with ${offNames.join(', ')} off` : ''}.`
-                  : 'Off: each driver makes one trip.'
+                  ? t.reloadNeeded(summary.load, summary.capacity, offNames)
+                  : t.reloadOff
               }
               warn={reloadsNeeded}
             >
               <Switch id="rule-reloads" checked={allowReloads} onCheckedChange={setAllowReloads} />
             </Rule>
-            <Rule id="rule-windows" title="Time windows are strict" hint="Off: a stop may be late if it saves a lot of driving.">
+            <Rule id="rule-windows" title={t.windowsTitle} hint={t.windowsHint}>
               <Switch id="rule-windows" checked={strictWindows} onCheckedChange={setStrictWindows} />
             </Rule>
-            <Rule id="rule-service" title="Service time per stop" hint={serviceError ?? 'For stops that do not set their own.'} error={!!serviceError}>
+            <Rule id="rule-service" title={t.serviceTitle} hint={serviceError ?? t.serviceHint} error={!!serviceError}>
               <div className="flex items-center gap-2">
                 <Input id="rule-service" inputMode="numeric" className="w-16 text-right" value={serviceText} aria-invalid={!!serviceError} onChange={(e) => setServiceText(e.target.value)} />
-                <span className="text-sm text-muted-foreground">min</span>
+                <span className="text-sm text-muted-foreground">{t.minutes}</span>
               </div>
             </Rule>
           </div>
@@ -168,26 +172,26 @@ function PlanSettingsForm() {
       </div>
 
       <aside aria-labelledby="plan-summary" className="grid gap-4 rounded-xl border bg-inset p-5 lg:sticky lg:top-6">
-        <h2 id="plan-summary" className="font-[560]">This plan</h2>
+        <h2 id="plan-summary" className="font-[560]">{t.summaryTitle}</h2>
         <dl className="grid gap-3 text-sm">
-          <SummaryRow label="Stops" value={String(summary.stops)} />
-          <SummaryRow label="Drivers" value={`${summary.drivers} of ${drivers.length}`} />
-          <SummaryRow label="Load" value={`${summary.load} boxes`} />
-          <SummaryRow label="Capacity per trip" value={`${summary.capacity} boxes`} />
-          <SummaryRow label="Working hours" value={summary.hours ? formatWindow(summary.hours) : '–'} />
+          <SummaryRow label={m.common.stops} value={String(summary.stops)} />
+          <SummaryRow label={t.drivers} value={t.driversOf(summary.drivers, drivers.length)} />
+          <SummaryRow label={t.load} value={t.boxes(summary.load)} />
+          <SummaryRow label={t.capacityPerTrip} value={t.boxes(summary.capacity)} />
+          <SummaryRow label={t.workingHours} value={summary.hours ? formatWindow(summary.hours) : '–'} />
         </dl>
         <ul className="grid gap-2 border-t pt-4 text-xs">
           <Check ok={summary.located === summary.stops}>
-            {summary.located === summary.stops ? 'All stops have a location' : summary.stops - summary.located === 1 ? '1 stop has no location and stays off the routes' : `${summary.stops - summary.located} stops have no location and stay off the routes`}
+            {summary.located === summary.stops ? t.allLocated : t.unlocated(summary.stops - summary.located)}
           </Check>
           <Check ok={!reloadsNeeded || allowReloads}>
-            {!reloadsNeeded ? 'One trip each covers the load' : allowReloads ? 'Reloads cover the load' : 'Turn on reloads, or some stops stay off the routes'}
+            {!reloadsNeeded ? t.oneTripCovers : allowReloads ? t.reloadsCover : t.turnOnReloads}
           </Check>
         </ul>
         <ErrorNotice error={create.error} />
         <Button type="submit" size="lg" disabled={create.isPending || !depotId || !!serviceError}>
           <RouteIcon aria-hidden="true" />
-          {create.isPending ? 'Planning…' : 'Plan routes'}
+          {create.isPending ? t.planning : m.common.planRoutes}
         </Button>
       </aside>
     </form>

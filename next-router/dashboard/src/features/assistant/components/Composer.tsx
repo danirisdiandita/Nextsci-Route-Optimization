@@ -2,6 +2,8 @@ import { ArrowRight, ArrowUp, FileText, Paperclip, X } from 'lucide-react'
 import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import type { AgentFile } from '@/features/assistant/api'
+import { assistantMessages } from '@/features/assistant/messages'
+import { useMessages } from '@/hooks/useMessages'
 
 type Props = {
   /** `hero`: the large box on an empty Today. `panel`: the box at the foot of the agent panel. */
@@ -22,6 +24,7 @@ type Props = {
  * new line. A file is read as text when it is picked, and goes with the next message.
  */
 export function Composer({ variant, value, onChange, files, onFilesChange, onSubmit, busy, placeholder, extra }: Props) {
+  const t = useMessages(assistantMessages).composer
   const picker = useRef<HTMLInputElement>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const canSend = !busy && (value.trim().length > 0 || files.length > 0)
@@ -36,7 +39,7 @@ export function Composer({ variant, value, onChange, files, onFilesChange, onSub
     setFileError(null)
     const file = list?.[0]
     if (!file) return
-    if (file.size > 2_000_000) return setFileError(`${file.name} is larger than 2 MB. Split it, or import it from Stops.`)
+    if (file.size > 2_000_000) return setFileError(t.tooLarge(file.name))
     const text = await file.text()
     onFilesChange([...files.filter((f) => f.fileName !== file.name), { fileName: file.name, text }])
     if (picker.current) picker.current.value = ''
@@ -53,7 +56,7 @@ export function Composer({ variant, value, onChange, files, onFilesChange, onSub
     >
       <textarea
         id={hero ? 'agent-hero-composer' : 'agent-composer'}
-        aria-label="Message to the agent"
+        aria-label={t.message}
         rows={hero ? 3 : 2}
         value={value}
         placeholder={placeholder}
@@ -69,7 +72,7 @@ export function Composer({ variant, value, onChange, files, onFilesChange, onSub
             {f.fileName}
             <button
               type="button"
-              aria-label={`Remove ${f.fileName}`}
+              aria-label={t.remove(f.fileName)}
               className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               onClick={() => onFilesChange(files.filter((x) => x !== f))}
             >
@@ -80,23 +83,23 @@ export function Composer({ variant, value, onChange, files, onFilesChange, onSub
         {hero ? (
           <Button type="button" variant="outline" size="sm" onClick={() => picker.current?.click()}>
             <Paperclip aria-hidden="true" />
-            Attach orders
+            {t.attach}
           </Button>
         ) : (
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Attach an orders file" onClick={() => picker.current?.click()}>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={t.attachFile} onClick={() => picker.current?.click()}>
             <Paperclip />
           </Button>
         )}
         {extra}
         {hero ? (
           <Button type="submit" size="sm" className="ml-auto" disabled={!canSend}>
-            {busy ? 'Setting up…' : 'Set it up'}
+            {busy ? t.settingUp : t.setUp}
             <ArrowRight aria-hidden="true" />
           </Button>
         ) : (
           <Button type="submit" size="icon-sm" className="ml-auto" disabled={!canSend}>
             <ArrowUp aria-hidden="true" />
-            <span className="sr-only">Send</span>
+            <span className="sr-only">{t.send}</span>
           </Button>
         )}
       </div>

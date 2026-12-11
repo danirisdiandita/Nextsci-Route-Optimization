@@ -84,7 +84,7 @@ const signedInRoute = createRoute({
 const depotRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: '/depots/$depotId',
-  staticData: { title: 'Depot' },
+  staticData: { title: 'depot' },
   component: function DepotRoute() {
     return <DepotPage depotId={depotRoute.useParams().depotId as DepotId} />
   },
@@ -92,7 +92,7 @@ const depotRoute = createRoute({
 const driverRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: '/drivers/$driverId',
-  staticData: { title: 'Driver' },
+  staticData: { title: 'driver' },
   component: function DriverRoute() {
     return <DriverPage driverId={driverRoute.useParams().driverId as DriverId} />
   },
@@ -100,7 +100,7 @@ const driverRoute = createRoute({
 const stopRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: '/stops/$orderId',
-  staticData: { title: 'Stop' },
+  staticData: { title: 'stop' },
   component: function StopRoute() {
     return <StopPage orderId={stopRoute.useParams().orderId as OrderId} />
   },
@@ -108,7 +108,7 @@ const stopRoute = createRoute({
 const importMappingRoute = createRoute({
   getParentRoute: () => signedInRoute,
   path: '/stops/import/$importId',
-  staticData: { title: 'Import', setupStep: 3 },
+  staticData: { title: 'import', setupStep: 3 },
   component: function ImportMappingRoute() {
     return <ImportMappingPage importId={importMappingRoute.useParams().importId as OrderImportId} />
   },
@@ -122,23 +122,23 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   signedInRoute.addChildren([
     shellRoute('/today', TodayPage),
-    shellRoute('/onboarding', SetupChecklist, { title: 'Get started' }),
+    shellRoute('/onboarding', SetupChecklist, { title: 'getStarted' }),
     shellRoute('/routes', RoutesPage),
-    shellRoute('/routes/new', NewPlanPage, { title: 'New plan', setupStep: 4 }),
-    shellRoute('/routes/timeline', TimelinePage, { title: 'Timeline' }),
-    shellRoute('/routes/live', LivePage, { title: 'Live' }),
+    shellRoute('/routes/new', NewPlanPage, { title: 'newPlan', setupStep: 4 }),
+    shellRoute('/routes/timeline', TimelinePage, { title: 'timeline' }),
+    shellRoute('/routes/live', LivePage, { title: 'live' }),
     shellRoute('/stops', StopsPage),
-    shellRoute('/stops/new', NewStopPage, { title: 'New stop' }),
-    shellRoute('/stops/import', ImportPage, { title: 'Import', setupStep: 3 }),
+    shellRoute('/stops/new', NewStopPage, { title: 'newStop' }),
+    shellRoute('/stops/import', ImportPage, { title: 'import', setupStep: 3 }),
     importMappingRoute,
-    shellRoute('/stops/review', ImportReviewPage, { title: 'Review import', setupStep: 3 }),
+    shellRoute('/stops/review', ImportReviewPage, { title: 'reviewImport', setupStep: 3 }),
     stopRoute,
     shellRoute('/drivers', DriversPage, { setupStep: 2 }),
-    shellRoute('/drivers/new', NewDriverPage, { title: 'New driver' }),
-    shellRoute('/drivers/vehicles', VehiclesPage, { title: 'Vehicles' }),
+    shellRoute('/drivers/new', NewDriverPage, { title: 'newDriver' }),
+    shellRoute('/drivers/vehicles', VehiclesPage, { title: 'vehicles' }),
     driverRoute,
     shellRoute('/depots', DepotsPage),
-    shellRoute('/depots/new', NewDepotPage, { title: 'New depot', setupStep: 1 }),
+    shellRoute('/depots/new', NewDepotPage, { title: 'newDepot', setupStep: 1 }),
     depotRoute,
     // Any other path, so a signed-in user sees the not-found page inside the shell.
     shellRoute('$', NotFound),

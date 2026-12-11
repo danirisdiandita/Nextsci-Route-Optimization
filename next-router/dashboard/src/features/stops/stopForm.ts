@@ -1,6 +1,8 @@
 import type { Order } from '../../api/types.ts'
 import type { OrderInput } from './api.ts'
+import type { Locale } from '../../lib/i18n.ts'
 import { formatMinute, parseMinute } from '../../lib/time.ts'
+import { stopsMessages } from './messages.ts'
 
 /** What the stop form holds while the dispatcher types: every field as text. */
 export type StopDraft = {
@@ -30,15 +32,16 @@ export function draftOf(order: Order): StopDraft {
 }
 
 /** Reads the draft into a stop, or says what to fix. Required text and counts are checked again by the server. */
-export function parseDraft(draft: StopDraft): { input: OrderInput } | { error: string } {
+export function parseDraft(draft: StopDraft, locale: Locale): { input: OrderInput } | { error: string } {
+  const errors = stopsMessages[locale].stopForm.errors
   const start = draft.windowStart ? parseMinute(draft.windowStart) : null
   const end = draft.windowEnd ? parseMinute(draft.windowEnd) : null
-  if (Boolean(draft.windowStart) !== Boolean(draft.windowEnd)) return { error: 'Give the time window a start and an end, or leave both empty.' }
-  if (draft.windowStart && (start === null || end === null || start >= end)) return { error: 'The time window must end after it starts.' }
+  if (Boolean(draft.windowStart) !== Boolean(draft.windowEnd)) return { error: errors.windowIncomplete }
+  if (draft.windowStart && (start === null || end === null || start >= end)) return { error: errors.windowOrder }
   const quantity = Number(draft.quantity)
-  if (!Number.isInteger(quantity) || quantity < 1) return { error: 'Load must be a whole number of boxes, 1 or more.' }
+  if (!Number.isInteger(quantity) || quantity < 1) return { error: errors.load }
   const service = draft.serviceMinutes.trim() === '' ? null : Number(draft.serviceMinutes)
-  if (service !== null && !(Number.isInteger(service) && service >= 0)) return { error: 'Service time must be a whole number of minutes.' }
+  if (service !== null && !(Number.isInteger(service) && service >= 0)) return { error: errors.serviceTime }
   return {
     input: {
       customer: draft.customer,

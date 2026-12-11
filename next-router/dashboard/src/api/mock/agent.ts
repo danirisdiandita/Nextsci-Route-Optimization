@@ -530,7 +530,7 @@ export function planFacts(s: AgentSnapshot, view: PlanView): string[] {
     facts.push(first === last ? `Every break starts at ${formatMinute(first)}.` : `Breaks fall between ${formatMinute(first)} and ${formatMinute(last)}, between trips where they fit.`)
   }
   const durations = routes.map((r) => r.durationMin)
-  facts.push(`Days run from ${formatDuration(Math.min(...durations))} to ${formatDuration(Math.max(...durations))}, with the goal set to ${goalLabels[view.plan.goal]}.`)
+  facts.push(`Days run from ${formatDuration(Math.min(...durations), 'en')} to ${formatDuration(Math.max(...durations), 'en')}, with the goal set to ${goalLabels[view.plan.goal]}.`)
   for (const reason of new Set(view.unassigned.map((u) => u.reason))) {
     const names = view.unassigned.filter((u) => u.reason === reason).map((u) => customerOf(s, u.orderId))
     const who = `${listNames(names.slice(0, 3))}${names.length > 3 ? ` and ${names.length - 3} more` : ''}`
@@ -640,7 +640,7 @@ export async function perform(effect: Effect, s: AgentSnapshot): Promise<Outcome
 function impactSentence(s: AgentSnapshot, change: PlanChange, leftOut: { orderId: OrderId; reason: UnassignedReason }[] = []): string {
   const parts = change.impact.drivers
     .filter((d) => d.end !== null && d.minutesDelta !== 0)
-    .map((d) => `${nameOf(s, d.driverId)} ${formatMinutesDelta(d.minutesDelta)}`)
+    .map((d) => `${nameOf(s, d.driverId)} ${formatMinutesDelta(d.minutesDelta, 'en')}`)
   // A window can also break by a stop dropping out, which the left-out sentence names.
   const windows = change.impact.windowsHeld ? 'Every window still holds.' : change.impact.lateStops ? `${plural(change.impact.lateStops, 'stop')} would be late.` : ''
   const out = leftOut.map((u) => `${customerOf(s, u.orderId)} would be left out: it ${unassignedReasons[u.reason]}.`)

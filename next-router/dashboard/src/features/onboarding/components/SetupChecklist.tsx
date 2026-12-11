@@ -6,13 +6,16 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { ErrorNotice } from '@/components/ErrorNotice'
 import { Button } from '@/components/ui/button'
 import { useSetupSteps } from '@/features/onboarding/hooks/useSetupSteps'
+import { onboardingMessages } from '@/features/onboarding/messages'
 import { useClearWorkspace } from '@/hooks/useClearWorkspace'
+import { useMessages } from '@/hooks/useMessages'
 import { useResetDemo } from '@/hooks/useResetDemo'
 
 type Confirm = 'sample' | 'empty' | null
 
 /** The setup checklist that a new workspace opens on (design NM 01). */
 export function SetupChecklist() {
+  const t = useMessages(onboardingMessages).checklist
   const { steps, doneCount, current, depotId, data: workspace, error } = useSetupSteps()
   const sample = useResetDemo()
   const clear = useClearWorkspace()
@@ -24,7 +27,7 @@ export function SetupChecklist() {
     sample.mutate(undefined, {
       onSuccess: () => {
         setConfirm(null)
-        toast.success('Sample data loaded')
+        toast.success(t.sampleLoaded)
         void navigate({ to: '/today' })
       },
       onError: () => setConfirm(null),
@@ -33,23 +36,21 @@ export function SetupChecklist() {
     clear.mutate(undefined, {
       onSuccess: () => {
         setConfirm(null)
-        toast.success('Workspace emptied')
+        toast.success(t.emptied)
       },
       onError: () => setConfirm(null),
     })
   const editPath = { depot: depotId ? `/depots/${depotId}` : '/depots', drivers: '/drivers', stops: '/stops', plan: '/routes' } as const
   return (
     <section className="mx-auto w-full max-w-[640px] px-4 py-10 sm:px-6 sm:py-14">
-      <h2 className="text-2xl font-semibold tracking-[-0.016em]">{current ? 'Set up your workspace' : 'Your workspace is set up'}</h2>
+      <h2 className="text-2xl font-semibold tracking-[-0.016em]">{current ? t.heading : t.headingDone}</h2>
       <p className="mt-2 text-muted-foreground">
-        {current
-          ? 'Four steps to your first planned day. You can come back to any step later.'
-          : 'Every step is done. Plan each day from Routes, or ask the agent to change a plan.'}
+        {current ? t.intro : t.introDone}
       </p>
       <div className="mt-6 flex items-center gap-3">
         <div
           role="progressbar"
-          aria-label="Setup progress"
+          aria-label={t.progress}
           aria-valuemin={0}
           aria-valuemax={steps.length}
           aria-valuenow={doneCount}
@@ -57,7 +58,7 @@ export function SetupChecklist() {
         >
           <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
         </div>
-        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">{`${doneCount} of ${steps.length} done`}</span>
+        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">{t.doneCount(doneCount, steps.length)}</span>
       </div>
       <ol className="mt-4 overflow-hidden rounded-lg border bg-card">
         {steps.map((step, i) => {
@@ -76,8 +77,8 @@ export function SetupChecklist() {
                 <p className="truncate text-xs text-muted-foreground">{step.detail}</p>
               </div>
               {step.done ? (
-                <Link to={editPath[step.key]} className="text-sm font-[560] text-brand hover:underline" aria-label={`Edit: ${step.title}`}>
-                  Edit
+                <Link to={editPath[step.key]} className="text-sm font-[560] text-brand hover:underline" aria-label={t.editStep(step.title)}>
+                  {t.edit}
                 </Link>
               ) : (
                 isCurrent && (
@@ -92,7 +93,7 @@ export function SetupChecklist() {
       </ol>
       {!current && (
         <Button className="mt-6" nativeButton={false} render={<Link to="/today" />}>
-          Open today
+          {t.openToday}
           <ArrowRight aria-hidden="true" />
         </Button>
       )}
@@ -100,21 +101,21 @@ export function SetupChecklist() {
       <div className="mt-6 flex flex-wrap gap-2">
         <Button variant="outline" size="sm" className="rounded-full" onClick={() => (hasData ? setConfirm('sample') : loadSample())} disabled={sample.isPending}>
           <FlaskConical aria-hidden="true" />
-          Try with sample data
+          {t.trySample}
         </Button>
         {hasData && (
           <Button variant="outline" size="sm" className="rounded-full" onClick={() => setConfirm('empty')}>
             <Eraser aria-hidden="true" />
-            Start empty
+            {t.startEmpty}
           </Button>
         )}
       </div>
       <ConfirmDialog
         open={confirm === 'sample'}
         onOpenChange={(open) => !open && setConfirm(null)}
-        title="Replace your workspace with the sample?"
-        description="This replaces everything in this browser with the sample kitchen in Yogyakarta: one depot, ten drivers, 180 stops, and a draft plan for today."
-        confirmLabel="Load sample data"
+        title={t.confirmSample.title}
+        description={t.confirmSample.description}
+        confirmLabel={t.confirmSample.confirm}
         destructive
         pending={sample.isPending}
         onConfirm={loadSample}
@@ -122,9 +123,9 @@ export function SetupChecklist() {
       <ConfirmDialog
         open={confirm === 'empty'}
         onOpenChange={(open) => !open && setConfirm(null)}
-        title="Start with an empty workspace?"
-        description="This deletes every depot, driver, stop, and plan in this browser, so setup starts from the first step."
-        confirmLabel="Delete everything"
+        title={t.confirmEmpty.title}
+        description={t.confirmEmpty.description}
+        confirmLabel={t.confirmEmpty.confirm}
         destructive
         pending={clear.isPending}
         onConfirm={startEmpty}
@@ -134,11 +135,12 @@ export function SetupChecklist() {
 }
 
 function StepMark({ index, done, current }: { index: number; done: boolean; current: boolean }) {
+  const t = useMessages(onboardingMessages).checklist
   if (done) {
     return (
       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--success)] text-[var(--surface)]">
         <Check aria-hidden="true" className="size-4" strokeWidth={2.5} />
-        <span className="sr-only">Done</span>
+        <span className="sr-only">{t.done}</span>
       </span>
     )
   }

@@ -1,0 +1,123 @@
+import type { Messages } from '@/lib/i18n'
+
+const en = {
+  common: {
+    back: 'Back',
+    saved: (name: string) => `${name} saved`,
+    minutes: 'min',
+  },
+  list: {
+    newDepot: 'New depot',
+    emptyTitle: 'No depots yet',
+    emptyBody: 'A depot is where routes start and end, such as your kitchen or warehouse.',
+    count: (n: number) => `${n} depot${n === 1 ? '' : 's'}`,
+    name: 'Name',
+    address: 'Address',
+    hours: 'Opening hours',
+    loading: 'Loading',
+    vehicles: 'Vehicles',
+  },
+  form: {
+    name: 'Name',
+    namePlaceholder: 'Your kitchen or warehouse',
+    address: 'Address',
+    pinnedAt: (address: string) => `Pinned at ${address}.`,
+    addressHint: 'Type a street, then pick the matching address.',
+    hours: 'Opening hours',
+    hoursHint: 'Routes leave after opening and come back before closing.',
+    opensAt: 'Opens at',
+    to: 'to',
+    closesAt: 'Closes at',
+    loadTime: 'Loading time per route',
+    loadHint: 'Minutes to load a vehicle before each trip.',
+    saving: 'Saving…',
+    mapAt: (address: string) => `Map with the depot at ${address}`,
+    mapEmpty: 'Map of Yogyakarta, with no depot pinned yet',
+    errors: {
+      name: 'Give the depot a name, such as the kitchen or warehouse.',
+      addressMissing: 'Type the address and pick it from the list.',
+      addressUnpicked: 'Pick the address from the list, so the pin lands in the right place.',
+      hoursMissing: 'Enter both times, such as 08:00 and 16:00.',
+      hoursOrder: 'Closing time must be after opening time.',
+      loadMinutes: 'Enter whole minutes, 0 or more.',
+    },
+  },
+  create: {
+    heading: 'Where do routes start and end?',
+    submit: 'Save depot',
+  },
+  edit: {
+    backToDepots: 'Back to depots',
+    submit: 'Save changes',
+    delete: 'Delete',
+    confirmTitle: (name: string) => `Delete ${name}?`,
+    vehiclesStillHere: (n: number) =>
+      `${n} vehicle${n === 1 ? '' : 's'} still start${n === 1 ? 's' : ''} here. Move or delete ${n === 1 ? 'it' : 'them'} first, or the delete will stop.`,
+    deletesDrafts: 'Draft plans from this depot are deleted with it. This cannot be undone.',
+    confirm: 'Delete depot',
+    deleted: (name: string) => `${name} deleted`,
+  },
+}
+
+export const depotsMessages: Messages<typeof en> = {
+  en,
+  id: {
+    common: {
+      back: 'Kembali',
+      saved: (name) => `${name} disimpan`,
+      minutes: 'mnt',
+    },
+    list: {
+      newDepot: 'Depo baru',
+      emptyTitle: 'Belum ada depo',
+      emptyBody: 'Depo adalah tempat rute dimulai dan berakhir, misalnya dapur atau gudang Anda.',
+      count: (n) => `${n} depo`,
+      name: 'Nama',
+      address: 'Alamat',
+      hours: 'Jam buka',
+      loading: 'Pemuatan',
+      vehicles: 'Kendaraan',
+    },
+    form: {
+      name: 'Nama',
+      namePlaceholder: 'Dapur atau gudang Anda',
+      address: 'Alamat',
+      pinnedAt: (address) => `Ditandai di ${address}.`,
+      addressHint: 'Ketik nama jalan, lalu pilih alamat yang cocok.',
+      hours: 'Jam buka',
+      hoursHint: 'Rute berangkat setelah buka dan kembali sebelum tutup.',
+      opensAt: 'Buka pukul',
+      to: 'sampai',
+      closesAt: 'Tutup pukul',
+      loadTime: 'Waktu muat per rute',
+      loadHint: 'Menit untuk memuat kendaraan sebelum setiap perjalanan.',
+      saving: 'Menyimpan…',
+      mapAt: (address) => `Peta dengan depo di ${address}`,
+      mapEmpty: 'Peta Yogyakarta, belum ada depo yang ditandai',
+      errors: {
+        name: 'Beri nama depo, misalnya dapur atau gudang.',
+        addressMissing: 'Ketik alamatnya lalu pilih dari daftar.',
+        addressUnpicked: 'Pilih alamat dari daftar agar penanda berada di tempat yang tepat.',
+        hoursMissing: 'Isi kedua jam, misalnya 08:00 dan 16:00.',
+        hoursOrder: 'Jam tutup harus setelah jam buka.',
+        loadMinutes: 'Isi menit dalam bilangan bulat, 0 atau lebih.',
+      },
+    },
+    create: {
+      heading: 'Di mana rute dimulai dan berakhir?',
+      submit: 'Simpan depo',
+    },
+    edit: {
+      backToDepots: 'Kembali ke depo',
+      submit: 'Simpan perubahan',
+      delete: 'Hapus',
+      confirmTitle: (name) => `Hapus ${name}?`,
+      vehiclesStillHere: (n) => `${n} kendaraan masih berangkat dari sini. Pindahkan atau hapus kendaraan itu terlebih dahulu, atau penghapusan akan dihentikan.`,
+      deletesDrafts: 'Draf rencana dari depo ini ikut terhapus. Tindakan ini tidak dapat dibatalkan.',
+      confirm: 'Hapus depo',
+      deleted: (name) => `${name} dihapus`,
+    },
+  },
+}
+
+export type DepotsMessages = typeof en

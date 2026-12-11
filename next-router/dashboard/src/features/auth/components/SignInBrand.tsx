@@ -1,4 +1,6 @@
 import { Code, Coins, Server, type LucideIcon } from 'lucide-react'
+import { authMessages } from '@/features/auth/messages'
+import { useMessages } from '@/hooks/useMessages'
 
 type Point = readonly [number, number]
 
@@ -13,10 +15,10 @@ const routes: Route[] = [
   { color: 'var(--route-4)', stops: [[262, 272], [202, 312], [122, 322], [88, 282], [170, 280], [250, 250]], done: 5 },
 ]
 
-const values: { Icon: LucideIcon; title: string; body: string }[] = [
-  { Icon: Server, title: 'Self-hosted', body: 'Run it on your own servers. Your customer data never leaves them.' },
-  { Icon: Coins, title: 'No per-driver fees', body: 'Add drivers as your fleet grows. The software costs the same.' },
-  { Icon: Code, title: 'Open source', body: 'Read the code, change the solver, and send improvements back.' },
+const values: { key: 'selfHosted' | 'noFees' | 'openSource'; Icon: LucideIcon }[] = [
+  { key: 'selfHosted', Icon: Server },
+  { key: 'noFees', Icon: Coins },
+  { key: 'openSource', Icon: Code },
 ]
 
 const routePath = (stops: Point[]) => [DEPOT, ...stops, DEPOT].map(([x, y]) => `${x},${y}`).join(' ')
@@ -86,6 +88,7 @@ function RouteMap() {
 }
 
 export function SignInBrand() {
+  const t = useMessages(authMessages).brand
   return (
     <aside className="relative hidden flex-col gap-10 overflow-hidden border-l border-border bg-[var(--bg-raised)] p-12 lg:flex">
       <div
@@ -95,26 +98,26 @@ export function SignInBrand() {
       <div className="relative flex items-center gap-2.5 text-[length:var(--font-body)] font-semibold tracking-[-0.01em] text-foreground">
         <img src="/favicon.svg" width={24} height={24} alt="" />
         Next Router
-        <span className="font-normal text-muted-foreground">by Nextsci</span>
+        <span className="font-normal text-muted-foreground">{t.by}</span>
       </div>
       <div className="relative max-w-[560px]">
-        <p className="mb-4 text-[length:var(--font-small)] font-[560] text-brand">Open-source route planning</p>
+        <p className="mb-4 text-[length:var(--font-small)] font-[560] text-brand">{t.eyebrow}</p>
         <h2 className="bg-[linear-gradient(180deg,var(--text)_30%,color-mix(in_srgb,var(--text)_55%,transparent))] bg-clip-text text-[length:var(--font-h2)] leading-[1.08] font-semibold tracking-[-0.03em] text-transparent">
-          Plan every delivery route in minutes
+          {t.heading}
         </h2>
         <p className="mt-5 text-[length:var(--font-body)] text-[var(--text-3)]">
-          Import the day's orders, let the solver build the routes, and track every driver live.
+          {t.body}
         </p>
       </div>
       <div className="relative min-h-[180px] flex-1 overflow-hidden rounded-2xl border border-border">
         <RouteMap />
       </div>
       <ul className="relative grid grid-cols-3 gap-6">
-        {values.map(({ Icon, title, body }) => (
-          <li key={title} className="flex flex-col gap-1.5">
+        {values.map(({ key, Icon }) => (
+          <li key={key} className="flex flex-col gap-1.5">
             <Icon className="size-4 text-[var(--text-3)]" aria-hidden="true" />
-            <span className="mt-1 text-[length:var(--font-small)] font-[560] text-foreground">{title}</span>
-            <span className="text-[length:var(--font-small)] font-normal text-[var(--text-3)]">{body}</span>
+            <span className="mt-1 text-[length:var(--font-small)] font-[560] text-foreground">{t.values[key].title}</span>
+            <span className="text-[length:var(--font-small)] font-normal text-[var(--text-3)]">{t.values[key].body}</span>
           </li>
         ))}
       </ul>

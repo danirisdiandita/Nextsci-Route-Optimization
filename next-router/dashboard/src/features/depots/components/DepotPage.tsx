@@ -10,10 +10,13 @@ import { DepotForm } from '@/features/depots/components/DepotForm'
 import { useDeleteDepot } from '@/features/depots/hooks/useDeleteDepot'
 import { useDepot } from '@/features/depots/hooks/useDepot'
 import { useUpdateDepot } from '@/features/depots/hooks/useUpdateDepot'
+import { depotsMessages } from '@/features/depots/messages'
+import { useMessages } from '@/hooks/useMessages'
 import { useVehicles } from '@/hooks/useVehicles'
 
 /** Edits a depot, or deletes it when nothing still depends on it. */
 export function DepotPage({ depotId }: { depotId: DepotId }) {
+  const { edit: t, common } = useMessages(depotsMessages)
   const { data: depot, error } = useDepot(depotId)
   const { data: vehicles = [] } = useVehicles()
   const update = useUpdateDepot()
@@ -24,7 +27,7 @@ export function DepotPage({ depotId }: { depotId: DepotId }) {
     return (
       <section className="grid gap-4 p-6">
         <ErrorNotice error={error} />
-        <Link to="/depots" className="text-sm text-brand">Back to depots</Link>
+        <Link to="/depots" className="text-sm text-brand">{t.backToDepots}</Link>
       </section>
     )
   }
@@ -36,20 +39,20 @@ export function DepotPage({ depotId }: { depotId: DepotId }) {
         key={depot.id}
         heading={depot.name}
         depot={depot}
-        submitLabel="Save changes"
+        submitLabel={t.submit}
         pending={update.isPending}
         error={update.error ?? remove.error}
         onSubmit={(patch) =>
-          update.mutate({ depotId, patch }, { onSuccess: (d) => toast.success(`${d.name} saved`) })
+          update.mutate({ depotId, patch }, { onSuccess: (d) => toast.success(common.saved(d.name)) })
         }
         secondary={
           <>
             <Button variant="outline" nativeButton={false} render={<Link to="/depots" />}>
-              Back
+              {common.back}
             </Button>
             <Button variant="outline" className="text-destructive" onClick={() => { remove.reset(); setConfirming(true) }}>
               <Trash2 aria-hidden="true" />
-              Delete
+              {t.delete}
             </Button>
           </>
         }
@@ -57,19 +60,15 @@ export function DepotPage({ depotId }: { depotId: DepotId }) {
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Delete ${depot.name}?`}
-        description={
-          vehicleCount
-            ? `${vehicleCount} vehicle${vehicleCount === 1 ? '' : 's'} still start${vehicleCount === 1 ? 's' : ''} here. Move or delete ${vehicleCount === 1 ? 'it' : 'them'} first, or the delete will stop.`
-            : 'Draft plans from this depot are deleted with it. This cannot be undone.'
-        }
-        confirmLabel="Delete depot"
+        title={t.confirmTitle(depot.name)}
+        description={vehicleCount ? t.vehiclesStillHere(vehicleCount) : t.deletesDrafts}
+        confirmLabel={t.confirm}
         destructive
         pending={remove.isPending}
         onConfirm={() =>
           remove.mutate(depotId, {
             onSuccess: () => {
-              toast.success(`${depot.name} deleted`)
+              toast.success(t.deleted(depot.name))
               void navigate({ to: '/depots' })
             },
             onSettled: () => setConfirming(false),

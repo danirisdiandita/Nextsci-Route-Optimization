@@ -5,6 +5,8 @@ import { ErrorNotice } from '@/components/ErrorNotice'
 import { Button } from '@/components/ui/button'
 import { ImportSteps } from '@/features/stops/components/ImportSteps'
 import { useCreateOrderImport } from '@/features/stops/hooks/useCreateOrderImport'
+import { stopsMessages } from '@/features/stops/messages'
+import { useMessages } from '@/hooks/useMessages'
 import { useSampleOrdersFile } from '@/hooks/useSampleOrdersFile'
 
 const readable = /\.(csv|tsv|txt)$/i
@@ -12,6 +14,8 @@ const readable = /\.(csv|tsv|txt)$/i
 /** Step 1 of the import: pick a CSV file, or try the sample. The file is read in the browser. */
 export function ImportPage() {
   const navigate = useNavigate()
+  const m = useMessages(stopsMessages)
+  const t = m.importPage
   const create = useCreateOrderImport()
   const sample = useSampleOrdersFile()
   const input = useRef<HTMLInputElement>(null)
@@ -25,7 +29,7 @@ export function ImportPage() {
     if (!file) return
     setFileError(null)
     if (!readable.test(file.name)) {
-      setFileError(new Error(`${file.name} is not a CSV file. In your spreadsheet app, save the sheet as CSV and upload that.`))
+      setFileError(new Error(t.notCsv(file.name)))
       return
     }
     start(file.name, await file.text())
@@ -41,9 +45,9 @@ export function ImportPage() {
     <section className="mx-auto flex w-full max-w-[880px] flex-1 flex-col gap-6 p-4 sm:p-6">
       <ImportSteps current={0} />
       <div>
-        <h2 className="text-xl font-semibold tracking-[-0.012em]">Import today's stops</h2>
+        <h2 className="text-xl font-semibold tracking-[-0.012em]">{t.heading}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Upload the spreadsheet you already keep. Next you match its columns, then check the addresses the map could not place.
+          {t.intro}
         </p>
       </div>
       <div
@@ -58,18 +62,18 @@ export function ImportPage() {
         <span className="flex size-10 items-center justify-center rounded-lg border bg-background">
           <Upload aria-hidden="true" className="size-5 text-muted-foreground" />
         </span>
-        <p className="text-sm font-[560]">Drop a CSV file here</p>
-        <p className="text-xs text-muted-foreground">One row per stop under a header row. Comma, semicolon, or tab separated.</p>
+        <p className="text-sm font-[560]">{t.drop}</p>
+        <p className="text-xs text-muted-foreground">{t.format}</p>
         <input
           ref={input}
           type="file"
           accept=".csv,.tsv,.txt,text/csv"
           className="sr-only"
-          aria-label="CSV file"
+          aria-label={t.fileInput}
           onChange={(e) => void read(e.target.files?.[0])}
         />
         <Button variant="secondary" disabled={create.isPending} onClick={() => input.current?.click()}>
-          {create.isPending ? 'Reading file' : 'Choose a file'}
+          {create.isPending ? t.reading : t.choose}
         </Button>
       </div>
       <ErrorNotice error={fileError ?? create.error ?? sample.error} />
@@ -77,19 +81,20 @@ export function ImportPage() {
         <span className="flex min-w-0 items-center gap-2 text-sm">
           <FileSpreadsheet aria-hidden="true" className="size-4 shrink-0 text-[var(--success)]" />
           <span>
-            No file at hand? Try the sample orders{sample.data && <span className="text-muted-foreground">, {sample.data.fileName}</span>}.
+            {t.sample}
+            {sample.data && <span className="text-muted-foreground">, {sample.data.fileName}</span>}.
           </span>
         </span>
         <Button variant="outline" size="sm" disabled={!sample.data || create.isPending} onClick={() => sample.data && start(sample.data.fileName, sample.data.text)}>
-          Use sample file
+          {t.useSample}
         </Button>
       </div>
       <div className="mt-auto flex justify-between gap-3 pt-4">
         <Button variant="outline" nativeButton={false} render={<Link to="/stops" />}>
-          Back
+          {m.back}
         </Button>
         <Button variant="ghost" nativeButton={false} render={<Link to="/stops/new" />}>
-          Add one stop by hand
+          {t.addByHand}
         </Button>
       </div>
     </section>

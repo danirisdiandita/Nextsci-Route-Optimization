@@ -10,8 +10,10 @@ import { messageBlocks } from '@/features/assistant/messageText'
 import { AskButton, Panel, StageActions, StageColumn, StageHeading } from '@/features/assistant/components/TodayParts'
 import { useAgentMessages } from '@/features/assistant/hooks/useAgentMessages'
 import { useDayWatcher } from '@/features/assistant/hooks/useDayWatcher'
+import { assistantMessages } from '@/features/assistant/messages'
 import { useDayClock } from '@/hooks/useDayClock'
 import { useDrivers } from '@/hooks/useDrivers'
+import { useMessages } from '@/hooks/useMessages'
 import { useOrders } from '@/hooks/useOrders'
 import { useSetDayClock } from '@/hooks/useSetDayClock'
 import { useSimulatedMinute } from '@/hooks/useSimulatedMinute'
@@ -22,6 +24,8 @@ const speeds = [10, 30, 60]
 
 /** Design NS 08: the live day on the simulated clock, with the agent watching and asking when a change matters. */
 export function LiveStage({ stage, depot }: { stage: Extract<TodayStage, { kind: 'live' }>; depot: Depot | null }) {
+  const copy = useMessages(assistantMessages)
+  const t = copy.live
   useDayWatcher(stage.incidents)
   const minute = useSimulatedMinute()
   const { data: drivers } = useDrivers()
@@ -37,7 +41,7 @@ export function LiveStage({ stage, depot }: { stage: Extract<TodayStage, { kind:
   const positions: MapDriver[] = progress.map(({ route, progress: p }) => ({
     id: route.driverId,
     location: positionOf(route, p, byId, depot.location),
-    label: `${drivers.find((d) => d.id === route.driverId)?.name ?? 'Driver'} · ${p.done} of ${p.total} done`,
+    label: t.driverDone(drivers.find((d) => d.id === route.driverId)?.name ?? copy.driver, p.done, p.total),
     color: route.color,
     alert: p.delayMinutes > 0,
   }))
@@ -47,14 +51,14 @@ export function LiveStage({ stage, depot }: { stage: Extract<TodayStage, { kind:
         title={
           <span className="flex items-center gap-2">
             <span aria-hidden="true" className="size-2 rounded-full bg-[var(--success)]" />
-            {`Live · ${formatMinute(minute)}`}
+            {t.title(formatMinute(minute))}
           </span>
         }
-        aside={<p className="text-xs text-muted-foreground">{`${delivered} / ${total} delivered · ${onRoad} driver${onRoad === 1 ? '' : 's'} on the road`}</p>}
+        aside={<p className="text-xs text-muted-foreground">{t.progress(delivered, total, onRoad)}</p>}
       />
       <ClockControls />
       <RouteMap
-        label={`Live map of ${view.routes.length} routes at ${formatMinute(minute)}`}
+        label={t.map(view.routes.length, formatMinute(minute))}
         depot={depot.location}
         routes={view.routes.map((r) => ({ id: r.id, color: r.color, paths: routePaths(r, byId, depot.location), muted: true }))}
         drivers={positions}
@@ -62,14 +66,14 @@ export function LiveStage({ stage, depot }: { stage: Extract<TodayStage, { kind:
       />
       {proposal ? (
         <>
-          <h3 className="pt-2 text-sm font-[560]">Needs a decision</h3>
+          <h3 className="pt-2 text-sm font-[560]">{t.needsDecision}</h3>
           <DecisionCard proposal={proposal} message={messages?.find((m) => m.proposalId === proposal.id) ?? null} />
         </>
       ) : (
-        <p className="text-sm text-muted-foreground">The agent is watching the routes. When someone falls behind, it says so here and in the panel.</p>
+        <p className="text-sm text-muted-foreground">{t.watching}</p>
       )}
       <Link to="/routes/live" className="text-sm text-brand hover:underline">
-        Open the live view
+        {t.openLive}
       </Link>
     </StageColumn>
   )
@@ -95,7 +99,10 @@ function positionOf(route: Route, p: RouteProgress, orders: Map<string, Order>, 
 }
 
 function DecisionCard({ proposal, message }: { proposal: PlanChange; message: AgentMessage | null }) {
-  const reassign = message?.suggestions.find((s) => s.startsWith('Reassign')) ?? 'Apply change'
+  const messages = useMessages(assistantMessages)
+  const t = messages.live
+  // A reassignment the agent suggested arrives in its own words, so the button shows it as it came.
+  const reassign = message?.suggestions.find((s) => s.startsWith('Reassign'))
   const [card] = message ? messageBlocks(message.text) : []
   return (
     <Panel tone="danger">
@@ -106,9 +113,13 @@ function DecisionCard({ proposal, message }: { proposal: PlanChange; message: Ag
         </div>
       )}
       <StageActions>
-        <AskButton variant="outline" say="Leave it" />
-        <AskButton variant="outline" say="Text the customers" />
-        <AskButton say={reassign} />
+        <AskButton variant="outline" say="Leave it">
+          {t.leaveIt}
+        </AskButton>
+        <AskButton variant="outline" say="Text the customers">
+          {t.textCustomers}
+        </AskButton>
+        <AskButton say={reassign ?? 'Apply change'}>{reassign ?? messages.applyChange}</AskButton>
       </StageActions>
     </Panel>
   )
@@ -116,6 +127,7 @@ function DecisionCard({ proposal, message }: { proposal: PlanChange; message: Ag
 
 /** Runs or pauses the simulated clock, and sets how many simulated minutes pass each real minute. */
 function ClockControls() {
+  const t = useMessages(assistantMessages).live
   const { data: clock } = useDayClock()
   const set = useSetDayClock()
   if (!clock) return null
@@ -124,10 +136,10 @@ function ClockControls() {
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
       <Button variant="outline" size="sm" disabled={set.isPending} onClick={() => set.mutate({ kind: running ? 'pause' : 'run' })}>
         {running ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-        {running ? 'Pause' : 'Run'}
+        {running ? t.pause : t.run}
       </Button>
       <ToggleGroup
-        aria-label="Clock speed"
+        aria-label={t.clockSpeed}
         size="sm"
         spacing={0}
         value={[String(clock.speed)]}
@@ -137,12 +149,12 @@ function ClockControls() {
         }}
       >
         {speeds.map((s) => (
-          <ToggleGroupItem key={s} value={String(s)} aria-label={`${s} minutes a minute`} className="px-2.5 text-xs">
+          <ToggleGroupItem key={s} value={String(s)} aria-label={t.speed(s)} className="px-2.5 text-xs">
             {`${s}×`}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <span>simulated minutes per minute</span>
+      <span>{t.perMinute}</span>
     </div>
   )
 }

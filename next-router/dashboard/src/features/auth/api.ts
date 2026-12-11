@@ -1,3 +1,5 @@
+import type { AuthMessages } from '@/features/auth/messages'
+
 export type Session = { access: string; refresh: string }
 
 export type User = { email: string }
@@ -80,16 +82,16 @@ export async function restoreSession(): Promise<SignedIn | null> {
   return signedIn
 }
 
-/** Signs in and stores the session. Throws an Error with a message to show the user. */
-export async function signIn(email: string, password: string): Promise<SignedIn> {
+/** Signs in and stores the session. Throws an Error with a message to show the user, written with `t`. */
+export async function signIn(email: string, password: string, t: AuthMessages['errors']): Promise<SignedIn> {
   const res = await post('/token/', { email, password })
-  if (!res) throw new Error('Cannot reach the server. Check that the API server is running.')
-  if (res.status === 401) throw new Error('The email or password is incorrect.')
-  if (!res.ok) throw new Error(`The server could not sign you in (HTTP ${res.status}).`)
+  if (!res) throw new Error(t.unreachable)
+  if (res.status === 401) throw new Error(t.credentials)
+  if (!res.ok) throw new Error(t.status(res.status))
   const body: unknown = await res.json().catch(() => null)
-  if (!isSession(body)) throw new Error('The server sent an unexpected response.')
+  if (!isSession(body)) throw new Error(t.unexpected)
   const signedIn = await resume(body)
-  if (!signedIn) throw new Error('Signed in, but the server could not load your account.')
+  if (!signedIn) throw new Error(t.account)
   saveSession(signedIn.session)
   return signedIn
 }

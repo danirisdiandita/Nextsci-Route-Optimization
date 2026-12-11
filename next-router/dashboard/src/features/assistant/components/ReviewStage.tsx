@@ -3,12 +3,17 @@ import type { Day, Depot } from '@/api/types'
 import { RouteMap, type MapStop } from '@/components/RouteMap'
 import type { OrderReview } from '@/features/assistant/api'
 import { AskButton, Panel, StageColumn, StageHeading, ToneBadge } from '@/features/assistant/components/TodayParts'
+import { assistantMessages } from '@/features/assistant/messages'
+import { useLocale } from '@/hooks/useLocale'
+import { useMessages } from '@/hooks/useMessages'
 import { useOrders } from '@/hooks/useOrders'
 import { orderLocation } from '@/lib/route'
 import { formatDay } from '@/lib/time'
 
 /** Design NS 03: the orders the agent read, what it fixed, and what still needs the dispatcher. */
 export function ReviewStage({ review, day, depot }: { review: OrderReview; day: Day; depot: Depot | null }) {
+  const t = useMessages(assistantMessages).review
+  const { locale } = useLocale()
   const { data: orders } = useOrders()
   const doubted = new Set([...review.fixed, ...review.check].map((r) => r.order.id))
   // Every placed order is a dot. The ones the agent placed get a warning ring, so the dispatcher can check them.
@@ -23,17 +28,17 @@ export function ReviewStage({ review, day, depot }: { review: OrderReview; day: 
   return (
     <StageColumn>
       <StageHeading
-        title={`${review.total} orders for ${formatDay(day)}`}
+        title={t.title(review.total, formatDay(day, locale))}
         aside={
           <div className="flex flex-wrap gap-1.5">
-            <ToneBadge tone="success">{`${review.ready} ready`}</ToneBadge>
-            {doubted.size > 0 && <ToneBadge tone="warning">{`${doubted.size} fixed`}</ToneBadge>}
-            {review.needsYou.length > 0 && <ToneBadge tone="danger">{`${review.needsYou.length} needs you`}</ToneBadge>}
+            <ToneBadge tone="success">{t.ready(review.ready)}</ToneBadge>
+            {doubted.size > 0 && <ToneBadge tone="warning">{t.fixed(doubted.size)}</ToneBadge>}
+            {review.needsYou.length > 0 && <ToneBadge tone="danger">{t.needsYou(review.needsYou.length)}</ToneBadge>}
           </div>
         }
       />
-      <RouteMap label={`Map of ${stops.length} orders`} depot={depot?.location ?? null} stops={stops} className="h-72 rounded-xl border" />
-      <h3 className="pt-2 text-sm font-[560]">What the agent changed</h3>
+      <RouteMap label={t.map(stops.length)} depot={depot?.location ?? null} stops={stops} className="h-72 rounded-xl border" />
+      <h3 className="pt-2 text-sm font-[560]">{t.changed}</h3>
       <Panel className="p-0">
         <ul className="divide-y text-sm">
           {rows.map((r) => (
@@ -46,10 +51,10 @@ export function ReviewStage({ review, day, depot }: { review: OrderReview; day: 
               {r.needsYou ? (
                 <div className="flex gap-1.5">
                   <AskButton variant="outline" size="sm" say={`Skip ${r.order.customer} today`}>
-                    Skip it today
+                    {t.skip}
                   </AskButton>
                   <AskButton variant="ghost" size="sm" className="text-brand" say={`Pin ${r.order.customer} on the map`}>
-                    Resolve
+                    {t.resolve}
                   </AskButton>
                 </div>
               ) : (

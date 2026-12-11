@@ -1,4 +1,5 @@
 import type { LatLng, Minute, Order, OrderId, Route, RouteColor } from '@/api/types'
+import type { Locale, Messages } from '@/lib/i18n'
 
 /** The CSS color of a route, from the six route tokens in design.css. */
 export const routeColorVar = (color: RouteColor) => `var(--route-${color})`
@@ -34,11 +35,17 @@ export type TimelineItem = {
  * A route as timeline blocks: each stop from service start to departure, the break, and a reload marker
  * where the driver is back at the depot between two trips. `label` names a stop, such as its customer.
  */
-export function routeTimelineItems(route: Route, label: (orderId: OrderId) => string): TimelineItem[] {
+const timelineLabels: Messages<{ reload: string; break: string }> = {
+  en: { reload: 'Reload at depot', break: 'Break' },
+  id: { reload: 'Muat ulang di depo', break: 'Istirahat' },
+}
+
+export function routeTimelineItems(route: Route, label: (orderId: OrderId) => string, locale: Locale): TimelineItem[] {
+  const t = timelineLabels[locale]
   const items: TimelineItem[] = route.trips.flatMap((trip, i) => [
-    ...(i > 0 ? [{ id: `reload-${i}`, kind: 'reload' as const, start: trip.depart, end: trip.depart, label: 'Reload at depot' }] : []),
+    ...(i > 0 ? [{ id: `reload-${i}`, kind: 'reload' as const, start: trip.depart, end: trip.depart, label: t.reload }] : []),
     ...trip.stops.map((s) => ({ id: s.orderId, kind: 'stop' as const, start: s.start, end: s.etd, label: label(s.orderId) })),
   ])
-  if (route.break) items.push({ id: 'break', kind: 'break', start: route.break.start, end: route.break.end, label: 'Break' })
+  if (route.break) items.push({ id: 'break', kind: 'break', start: route.break.start, end: route.break.end, label: t.break })
   return items.sort((a, b) => a.start - b.start)
 }

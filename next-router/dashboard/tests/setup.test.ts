@@ -50,7 +50,10 @@ test('an empty workspace starts from the starting defaults', () => {
 })
 
 test('breaks read back the way they are written', () => {
-  assert.equal(formatBreak(startingDefaults.break), '30 min, 11:30–13:00')
+  assert.equal(formatBreak(startingDefaults.break, 'en'), '30 min, 11:30–13:00')
+  assert.equal(formatBreak(startingDefaults.break, 'id'), '30 mnt, 11:30–13:00')
+  assert.deepEqual(parseBreak('30 mnt, 11:30–13:00'), { break: startingDefaults.break })
+  assert.deepEqual(parseBreak(formatBreak(null, 'id')), { break: null })
   assert.deepEqual(parseBreak('30 min, 11:30–13:00'), { break: startingDefaults.break })
   assert.deepEqual(parseBreak('30, 11.30-13.00'), { break: startingDefaults.break })
   assert.deepEqual(parseBreak(''), { break: null })
@@ -124,16 +127,17 @@ test('the next setup step is the first one not done', () => {
 
 test('the defaults bar reads back what it shows, and names each field to fix', async () => {
   const { draftOfDefaults, parseDefaultsDraft } = await import('../src/lib/driverDefaults.ts')
-  assert.deepEqual(draftOfDefaults(startingDefaults), { shift: '08:00–16:00', break: '30 min, 11:30–13:00', kind: 'motorbike', capacity: '10' })
-  assert.deepEqual(parseDefaultsDraft(draftOfDefaults(startingDefaults)), { defaults: startingDefaults })
-  assert.deepEqual(parseDefaultsDraft({ shift: '8-16', break: 'lunch', kind: 'car', capacity: '0' }), {
+  assert.deepEqual(draftOfDefaults(startingDefaults, 'en'), { shift: '08:00–16:00', break: '30 min, 11:30–13:00', kind: 'motorbike', capacity: '10' })
+  assert.deepEqual(parseDefaultsDraft(draftOfDefaults(startingDefaults, 'en'), 'en'), { defaults: startingDefaults })
+  assert.deepEqual(parseDefaultsDraft(draftOfDefaults(startingDefaults, 'id'), 'en'), { defaults: startingDefaults })
+  assert.deepEqual(parseDefaultsDraft({ shift: '8-16', break: 'lunch', kind: 'car', capacity: '0' }, 'en'), {
     errors: {
       shift: 'Write the shift as 08:00–16:00.',
       break: 'Write the break as 30 min, 11:30–13:00, or leave it empty.',
       capacity: 'Capacity is a whole number of boxes, 1 or more.',
     },
   })
-  assert.deepEqual(parseDefaultsDraft({ shift: '10:00 - 18:00', break: '', kind: 'car', capacity: '40 boxes' }), {
+  assert.deepEqual(parseDefaultsDraft({ shift: '10:00 - 18:00', break: '', kind: 'car', capacity: '40 boxes' }, 'en'), {
     defaults: { shift: { start: 600, end: 1080 }, break: null, vehicle: { kind: 'car', capacity: 40 } },
   })
 })
