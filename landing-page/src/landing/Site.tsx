@@ -34,8 +34,7 @@ export function Nav({ tone, locale, page }: { tone: 'media' | 'light'; locale: L
     <header className={`gut nav nav-${tone}`}>
       <div className="nav-left">
         <a href={localeHref(locale, '/#top')} className="wordmark">
-          <img src="/favicon.svg" width={26} height={26} alt="" />
-          nextsci
+          <img src={tone === 'media' ? '/wordmark-light.svg' : '/wordmark.svg'} width={115} height={24} alt="Nextsci" />
         </a>
         <nav className="nav-links" aria-label={nav.label}>
           {nav.links.map((n) => (
@@ -68,8 +67,7 @@ export function Footer({ locale }: { locale: Locale }) {
       <div className="footer-grid">
         <div>
           <p className="wordmark footer-wordmark">
-            <img src="/favicon.svg" width={22} height={22} alt="" />
-            nextsci
+            <img src="/wordmark.svg" width={106} height={22} alt="Nextsci" />
           </p>
           <p className="footer-tagline">{footer.tagline}</p>
         </div>
