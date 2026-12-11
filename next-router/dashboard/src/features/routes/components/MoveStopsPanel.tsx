@@ -9,8 +9,11 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useSaveChange } from '@/features/routes/hooks/useSaveChange'
+import { routesMessages } from '@/features/routes/messages'
 import { nextPosition, stopsMissingWindow } from '@/features/routes/plan'
 import { useDrivers } from '@/hooks/useDrivers'
+import { useMessages } from '@/hooks/useMessages'
+import { useLocale } from '@/hooks/useLocale'
 import { usePlanPreview } from '@/hooks/usePlanPreview'
 import { useVehicles } from '@/hooks/useVehicles'
 import { formatMinute, formatMinutesDelta, formatWindow } from '@/lib/time'
@@ -28,12 +31,15 @@ type Props = {
 
 /** Hands a late driver's remaining stops to another driver, previewing what it does to both before it saves. */
 export function MoveStopsPanel({ view, from, others, orders, nameOf, onClose }: Props) {
+  const m = useMessages(routesMessages)
+  const t = m.moveStops
   const pending = from.progress.stops.filter((s) => s.status === 'pending')
   const missing = new Set(stopsMissingWindow(pending, orders).map((s) => s.orderId))
   // Without a stop at risk, offer the two after the one the driver is heading to now.
   const [checked, setChecked] = useState<OrderId[]>(() => (missing.size ? [...missing] : pending.slice(1, 3).map((s) => s.orderId)))
   const { data: vehicles = [] } = useVehicles()
   const { data: drivers = [] } = useDrivers()
+  const { locale } = useLocale()
   // Minutes left in the driver's shift after the route ends, which a reload trip for the new stops needs.
   const slack = (c: LiveRoute) => (drivers.find((d) => d.id === c.route.driverId)?.shift.end ?? c.route.end) - c.route.end
   const loadOf = (ids: OrderId[]) => ids.reduce((n, id) => n + (orders.get(id)?.quantity ?? 0), 0)
@@ -63,15 +69,15 @@ export function MoveStopsPanel({ view, from, others, orders, nameOf, onClose }: 
   const impact = diff.length ? preview.data?.impact : undefined
   const delta = (id: DriverId) => impact?.drivers.find((d) => d.driverId === id)
   const after = preview.data?.routes.find((r) => r.driverId === toId)
-  const moved = chosen.map((s) => ({ name: orders.get(s.orderId)?.customer ?? 'Stop', stop: after?.trips.flatMap((t) => t.stops).find((x) => x.orderId === s.orderId) }))
+  const moved = chosen.map((s) => ({ name: orders.get(s.orderId)?.customer ?? m.common.stop, stop: after?.trips.flatMap((t) => t.stops).find((x) => x.orderId === s.orderId) }))
   // A handover that leaves any stop off every route is refused, so no delivery is dropped by accident.
   const strands = !!impact && (moved.some((m) => !m.stop) || impact.unassignedDelta > 0)
   const submit = () =>
     save.mutate(
-      { planId: view.plan.id, summary: `Moved ${chosen.length} ${chosen.length === 1 ? 'stop' : 'stops'} from ${fromName} to ${toName}`, diff },
+      { planId: view.plan.id, summary: t.summary(chosen.length, fromName, toName), diff },
       {
         onSuccess: () => {
-          toast.success(`Moved ${chosen.length} ${chosen.length === 1 ? 'stop' : 'stops'} to ${toName}`)
+          toast.success(t.moved(chosen.length, toName))
           onClose()
         },
       },
@@ -80,13 +86,13 @@ export function MoveStopsPanel({ view, from, others, orders, nameOf, onClose }: 
   return (
     <section aria-labelledby="move-title" className="grid gap-4 rounded-xl border bg-card p-4 shadow-[var(--shadow)] sm:p-5">
       <div className="flex items-center justify-between">
-        <h2 id="move-title" className="font-[560]">{`Move stops from ${fromName}`}</h2>
-        <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
+        <h2 id="move-title" className="font-[560]">{t.title(fromName)}</h2>
+        <Button variant="ghost" size="icon-sm" aria-label={m.common.close} onClick={onClose}>
           <X aria-hidden="true" />
         </Button>
       </div>
       {pending.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{`${fromName} has no stops left to hand over.`}</p>
+        <p className="text-sm text-muted-foreground">{t.nothingLeft(fromName)}</p>
       ) : (
         <ul className="max-h-[260px] overflow-y-auto rounded-lg border">
           {pending.map((s) => {
@@ -96,10 +102,10 @@ export function MoveStopsPanel({ view, from, others, orders, nameOf, onClose }: 
               <li key={s.orderId} className="border-t first:border-t-0">
                 <Label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 font-normal">
                   <Checkbox checked={on} onCheckedChange={(v) => setChecked((ids) => (v ? [...ids, s.orderId] : ids.filter((x) => x !== s.orderId)))} />
-                  <span className="min-w-0 flex-1 truncate">{order?.customer ?? 'Stop'}</span>
+                  <span className="min-w-0 flex-1 truncate">{order?.customer ?? m.common.stop}</span>
                   <span className={`shrink-0 text-xs tabular-nums ${missing.has(s.orderId) ? 'text-[var(--warning)]' : 'text-muted-foreground'}`}>
-                    {order?.window && `window ${formatWindow(order.window)} · `}
-                    {`ETA ${formatMinute(s.expectedEta)}`}
+                    {order?.window && t.window(formatWindow(order.window))}
+                    {t.eta(formatMinute(s.expectedEta))}
                   </span>
                 </Label>
               </li>
@@ -108,20 +114,20 @@ export function MoveStopsPanel({ view, from, others, orders, nameOf, onClose }: 
         </ul>
       )}
       <div className="grid gap-2">
-        <Label htmlFor="move-to">Give to</Label>
+        <Label htmlFor="move-to">{m.common.giveTo}</Label>
         <Select
           value={toId}
           onValueChange={(v) => setToId(v as DriverId)}
-          items={candidates.map((c) => ({ value: c.route.driverId, label: candidateLabel(c, nameOf, free(c)) }))}
+          items={candidates.map((c) => ({ value: c.route.driverId, label: candidateLabel(c, nameOf, free(c), t) }))}
         >
           <SelectTrigger id="move-to" className="w-full">
-            <SelectValue placeholder="Pick a driver" />
+            <SelectValue placeholder={t.pickDriver} />
           </SelectTrigger>
           <SelectContent>
             {candidates.map((c) => (
               <SelectItem key={c.route.driverId} value={c.route.driverId}>
                 <RouteDot color={c.route.color} />
-                {candidateLabel(c, nameOf, free(c))}
+                {candidateLabel(c, nameOf, free(c), t)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -129,33 +135,33 @@ export function MoveStopsPanel({ view, from, others, orders, nameOf, onClose }: 
       </div>
       {diff.length > 0 && to && (
         <div className="rounded-lg bg-inset p-3 text-sm" aria-live="polite">
-          <p className="font-[560]">{`If you move ${chosen.length} ${chosen.length === 1 ? 'stop' : 'stops'} to ${toName}`}</p>
+          <p className="font-[560]">{t.ifYouMove(chosen.length, toName)}</p>
           {impact ? (
             <>
               <p className="mt-1 text-xs text-[var(--text-2)]">
-                {`${fromName}: ${formatMinutesDelta(delta(from.route.driverId)?.minutesDelta ?? 0)} · ${toName}: ${formatMinutesDelta(delta(to.route.driverId)?.minutesDelta ?? 0)}`}
-                {delta(to.route.driverId)?.end != null && `, back ${formatMinute(delta(to.route.driverId)!.end!)}`}
+                {`${fromName}: ${formatMinutesDelta(delta(from.route.driverId)?.minutesDelta ?? 0, locale)} · ${toName}: ${formatMinutesDelta(delta(to.route.driverId)?.minutesDelta ?? 0, locale)}`}
+                {delta(to.route.driverId)?.end != null && t.back(formatMinute(delta(to.route.driverId)!.end!))}
               </p>
               <p className="mt-1 text-xs text-[var(--text-2)]">
-                {moved.map((m) => (m.stop ? `${m.name} ETA ${formatMinute(m.stop.eta)}${m.stop.lateMinutes ? ` (${m.stop.lateMinutes} min late)` : ''}` : `${m.name} does not fit`)).join(', ')}
-                {moved.every((m) => m.stop && !m.stop.lateMinutes) && ` · ${moved.length === 1 ? 'inside its window' : 'all inside their windows'}`}
+                {moved.map((x) => (x.stop ? t.movedEta(x.name, formatMinute(x.stop.eta), x.stop.lateMinutes) : t.doesNotFit(x.name))).join(', ')}
+                {moved.every((x) => x.stop && !x.stop.lateMinutes) && ` · ${t.insideWindows(moved.length)}`}
               </p>
-              {strands && <p className="mt-1 text-xs text-[var(--danger-text)]">{`${toName} has no time or room left for this. Pick another driver or fewer stops.`}</p>}
+              {strands && <p className="mt-1 text-xs text-[var(--danger-text)]">{t.strands(toName)}</p>}
             </>
           ) : (
-            <p className="mt-1 text-xs text-muted-foreground">Working out the impact…</p>
+            <p className="mt-1 text-xs text-muted-foreground">{m.common.workingOutImpact}</p>
           )}
         </div>
       )}
       {(save.error ?? preview.error) && <p className="text-sm text-[var(--danger-text)]">{(save.error ?? preview.error)!.message}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">Both drivers get the updated route.</p>
+        <p className="text-xs text-muted-foreground">{t.bothUpdated}</p>
         <div className="flex gap-2">
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {m.common.cancel}
           </Button>
           <Button disabled={!diff.length || save.isPending || !impact || strands} onClick={submit}>
-            {`Move ${chosen.length} ${chosen.length === 1 ? 'stop' : 'stops'}`}
+            {t.move(chosen.length)}
           </Button>
         </div>
       </div>
@@ -163,5 +169,5 @@ export function MoveStopsPanel({ view, from, others, orders, nameOf, onClose }: 
   )
 }
 
-const candidateLabel = (c: LiveRoute, nameOf: (id: DriverId) => string, free: number) =>
-  `${nameOf(c.route.driverId)} · ${free} ${free === 1 ? 'box' : 'boxes'} free · ${c.progress.delayMinutes ? `${c.progress.delayMinutes} min behind` : 'on time'}`
+const candidateLabel = (c: LiveRoute, nameOf: (id: DriverId) => string, free: number, t: (typeof routesMessages)['en']['moveStops']) =>
+  t.candidate(nameOf(c.route.driverId), free, c.progress.delayMinutes)

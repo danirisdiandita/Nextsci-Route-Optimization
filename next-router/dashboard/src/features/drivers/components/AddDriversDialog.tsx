@@ -7,13 +7,15 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useCreateFleetDrivers } from '@/features/drivers/hooks/useCreateFleetDrivers'
-import { formatBreak, parseDriverLines, vehicleKindLabel, type DriverDefaults } from '@/lib/driverDefaults'
-import { formatWindow } from '@/lib/time'
+import { driversMessages } from '@/features/drivers/messages'
+import { useMessages } from '@/hooks/useMessages'
+import { parseDriverLines, type DriverDefaults } from '@/lib/driverDefaults'
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; defaults: DriverDefaults }
 
 /** Adds several drivers at once from pasted lines or a CSV file. Each one gets the defaults and a vehicle of their own. */
 export function AddDriversDialog({ open, onOpenChange, defaults }: Props) {
+  const { addDrivers: t, common } = useMessages(driversMessages)
   const [text, setText] = useState('')
   const [fileName, setFileName] = useState<string | null>(null)
   const file = useRef<HTMLInputElement>(null)
@@ -41,7 +43,7 @@ export function AddDriversDialog({ open, onOpenChange, defaults }: Props) {
       })),
       {
         onSuccess: (added) => {
-          toast.success(`Added ${added.length} driver${added.length === 1 ? '' : 's'}`)
+          toast.success(t.added(added.length))
           close(false)
         },
       },
@@ -50,13 +52,13 @@ export function AddDriversDialog({ open, onOpenChange, defaults }: Props) {
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add several drivers</DialogTitle>
+          <DialogTitle>{t.title}</DialogTitle>
           <DialogDescription>
-            {`Paste one driver per line as name, phone, or choose a CSV file. The phone is optional. Each driver gets ${formatWindow(defaults.shift)}, ${formatBreak(defaults.break).toLowerCase()}, and a ${vehicleKindLabel[defaults.vehicle.kind].toLowerCase()} for ${defaults.vehicle.capacity} boxes.`}
+            {t.description(defaults)}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-2">
-          <Label htmlFor="driver-lines">Drivers</Label>
+          <Label htmlFor="driver-lines">{t.drivers}</Label>
           <Textarea
             id="driver-lines"
             rows={7}
@@ -67,15 +69,15 @@ export function AddDriversDialog({ open, onOpenChange, defaults }: Props) {
           />
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">
-              {rows.length ? `${rows.length} driver${rows.length === 1 ? '' : 's'} to add` : 'No drivers yet'}
-              {fileName && ` from ${fileName}`}
+              {t.toAdd(rows.length)}
+              {fileName && t.fromFile(fileName)}
             </span>
             <input
               ref={file}
               type="file"
               accept=".csv,.txt,text/csv,text/plain"
               className="sr-only"
-              aria-label="CSV file of drivers"
+              aria-label={t.fileLabel}
               onChange={async (e) => {
                 const chosen = e.target.files?.[0]
                 if (!chosen) return
@@ -86,15 +88,15 @@ export function AddDriversDialog({ open, onOpenChange, defaults }: Props) {
             />
             <Button variant="outline" size="sm" onClick={() => file.current?.click()}>
               <FileUp aria-hidden="true" />
-              Choose CSV file
+              {t.chooseFile}
             </Button>
           </div>
         </div>
         <ErrorNotice error={create.error} />
         <DialogFooter>
-          <Button variant="outline" onClick={() => close(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => close(false)}>{common.cancel}</Button>
           <Button disabled={!rows.length || create.isPending} onClick={add}>
-            {rows.length > 1 ? `Add ${rows.length} drivers` : 'Add driver'}
+            {t.submit(rows.length)}
           </Button>
         </DialogFooter>
       </DialogContent>

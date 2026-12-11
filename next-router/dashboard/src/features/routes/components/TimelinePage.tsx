@@ -10,9 +10,12 @@ import { PlanHeader } from '@/features/routes/components/PlanHeader'
 import { NoPlan } from '@/features/routes/components/RoutesPage'
 import { StopDetails } from '@/features/routes/components/StopDetails'
 import { useSaveChange } from '@/features/routes/hooks/useSaveChange'
+import { routesMessages } from '@/features/routes/messages'
 import { dropPosition, impactLine, shiftPosition } from '@/features/routes/plan'
 import { useCurrentPlan } from '@/hooks/useCurrentPlan'
 import { useDrivers } from '@/hooks/useDrivers'
+import { useLocale } from '@/hooks/useLocale'
+import { useMessages } from '@/hooks/useMessages'
 import { useOrders } from '@/hooks/useOrders'
 import { usePlanChanges } from '@/hooks/usePlanChanges'
 import { usePlanPreview } from '@/hooks/usePlanPreview'
@@ -32,6 +35,9 @@ export function TimelinePage() {
 
 function PlanTimeline({ view }: { view: PlanView }) {
   const { plan } = view
+  const { locale } = useLocale()
+  const m = useMessages(routesMessages)
+  const t = m.timeline
   const { data: drivers = [] } = useDrivers()
   const { data: orders = [] } = useOrders()
   const [edits, setEdits] = useState<Edit[]>([])
@@ -43,8 +49,8 @@ function PlanTimeline({ view }: { view: PlanView }) {
   const live = plan.status === 'live'
   const routes = diff.length && preview.data ? preview.data.routes : view.routes
   const byId = new Map<OrderId, Order>(orders.map((o) => [o.id, o]))
-  const labelOf = (id: OrderId) => byId.get(id)?.customer ?? 'Stop'
-  const nameOf = (id: DriverId) => drivers.find((d) => d.id === id)?.name.split(' ')[0] ?? 'Driver'
+  const labelOf = (id: OrderId) => byId.get(id)?.customer ?? m.common.stop
+  const nameOf = (id: DriverId) => drivers.find((d) => d.id === id)?.name.split(' ')[0] ?? m.common.driver
   const routeOf = (driverId: DriverId) => routes.find((r) => r.driverId === driverId)
   const impact = diff.length ? preview.data?.impact : undefined
   // A driver in the plan without a route yet still gets a row, so a stop can be dragged to them.
@@ -57,7 +63,7 @@ function PlanTimeline({ view }: { view: PlanView }) {
       label: nameOf(driverId),
       color: colorOf(driverId),
       route: routeOf(driverId),
-      note: delta ? { text: `${delta > 0 ? '+' : '−'}${Math.abs(delta)}m`, tone: delta > 0 ? 'up' : 'down' } : undefined,
+      note: delta ? { text: t.minutesDelta(`${delta > 0 ? '+' : '−'}${Math.abs(delta)}`), tone: delta > 0 ? 'up' : 'down' } : undefined,
     }
   })
   const span = routes.length ? routes : view.routes
@@ -69,27 +75,27 @@ function PlanTimeline({ view }: { view: PlanView }) {
     setSelectedId(orderId)
   }
   const moveText = (orderId: OrderId, fromId: DriverId, toId: DriverId) =>
-    fromId === toId ? `Moved ${labelOf(orderId)} on ${nameOf(fromId)}'s route` : `Moved ${labelOf(orderId)} from ${nameOf(fromId)} to ${nameOf(toId)}`
+    fromId === toId ? t.movedOnRoute(labelOf(orderId), nameOf(fromId)) : t.movedFromTo(labelOf(orderId), nameOf(fromId), nameOf(toId))
   const drop = (orderId: OrderId, fromId: DriverId, toId: DriverId, minute: Minute) =>
     moveStop(orderId, fromId, toId, dropPosition(routeOf(toId), orderId, minute), moveText(orderId, fromId, toId))
-  const keyMove = (orderId: OrderId, driverId: DriverId, m: KeyMove) => {
-    if (m === 'earlier' || m === 'later') {
+  const keyMove = (orderId: OrderId, driverId: DriverId, move: KeyMove) => {
+    if (move === 'earlier' || move === 'later') {
       const route = routeOf(driverId)
-      const at = route && shiftPosition(route, orderId, m === 'earlier' ? -1 : 1)
-      if (at) moveStop(orderId, driverId, driverId, at, `Moved ${labelOf(orderId)} ${m} on ${nameOf(driverId)}'s route`)
+      const at = route && shiftPosition(route, orderId, move === 'earlier' ? -1 : 1)
+      if (at) moveStop(orderId, driverId, driverId, at, t.movedShift(labelOf(orderId), move, nameOf(driverId)))
       return
     }
-    const i = driverIds.indexOf(driverId) + (m === 'up' ? -1 : 1)
+    const i = driverIds.indexOf(driverId) + (move === 'up' ? -1 : 1)
     if (i >= 0 && i < driverIds.length) moveStop(orderId, driverId, driverIds[i], undefined, moveText(orderId, driverId, driverIds[i]))
   }
   const saveEdits = () => {
-    const summary = edits.length === 1 ? edits[0].text : `${edits.length} stop moves`
+    const summary = edits.length === 1 ? edits[0].text : t.stopMoves(edits.length)
     save.mutate(
       { planId: plan.id, summary, diff },
       {
         onSuccess: () => {
           setEdits([])
-          toast.success('Change saved')
+          toast.success(t.changeSaved)
         },
       },
     )
@@ -98,15 +104,15 @@ function PlanTimeline({ view }: { view: PlanView }) {
 
   return (
     <section className="flex flex-1 flex-col">
-      <PlanHeader view={view} current="timeline" note={edits.length ? `${edits.length} unsaved` : undefined} />
+      <PlanHeader view={view} current="timeline" note={edits.length ? t.unsaved(edits.length) : undefined} />
       <div className="grid gap-4 p-4 sm:p-6">
         {live && (
           <p className="rounded-lg border bg-inset px-4 py-3 text-sm text-[var(--text-2)]">
-            The day is running. Move stops between drivers from the{' '}
+            {t.dayRunning}
             <Link to="/routes/live" className="text-brand underline-offset-4 hover:underline">
-              live view
+              {t.liveView}
             </Link>
-            .
+            {t.dayRunningEnd}
           </p>
         )}
         <div className="min-w-0 rounded-lg border bg-card p-3">
@@ -141,8 +147,8 @@ function PlanTimeline({ view }: { view: PlanView }) {
       <div className="sticky bottom-0 mt-auto px-4 pb-4 sm:px-6">
         {edits.length > 0 ? (
           <ChangeBar
-            title={edits.length === 1 ? edits[0].text : `${edits.length} stop moves · last: ${edits.at(-1)!.text}`}
-            detail={impact ? impactLine(impact, nameOf) : 'Working out the impact…'}
+            title={edits.length === 1 ? edits[0].text : t.stopMovesLast(edits.length, edits.at(-1)!.text)}
+            detail={impact ? impactLine(impact, nameOf, locale) : m.common.workingOutImpact}
             warn={!!impact && (!impact.windowsHeld || impact.unassignedDelta > 0)}
             error={preview.error ?? save.error}
             busy={save.isPending}
@@ -158,6 +164,7 @@ function PlanTimeline({ view }: { view: PlanView }) {
 }
 
 function ChangeBar(props: { title: string; detail: string; warn: boolean; error: Error | null; busy: boolean; onUndo: () => void; onSave: () => void }) {
+  const m = useMessages(routesMessages)
   return (
     <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3 shadow-[var(--shadow)]">
       <ArrowLeftRight aria-hidden="true" className="size-4 shrink-0 text-brand" />
@@ -167,10 +174,10 @@ function ChangeBar(props: { title: string; detail: string; warn: boolean; error:
       </div>
       <div className="flex gap-2">
         <Button variant="outline" disabled={props.busy} onClick={props.onUndo}>
-          Undo
+          {m.common.undo}
         </Button>
         <Button disabled={props.busy || !!props.error} onClick={props.onSave}>
-          Save change
+          {m.timeline.saveChange}
         </Button>
       </div>
     </div>
@@ -181,48 +188,51 @@ function ChangeBar(props: { title: string; detail: string; warn: boolean; error:
 function LastChange({ view }: { view: PlanView }) {
   const { data: changes = [] } = usePlanChanges(view.plan.id)
   const undo = useUndoChange()
+  const m = useMessages(routesMessages)
   const last = changes.filter((c) => c.status === 'applied').at(-1)
   if (!last?.before) return null
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3">
       <History aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       <p className="min-w-0 flex-1 truncate text-sm">
-        <span className="text-muted-foreground">Last change: </span>
+        <span className="text-muted-foreground">{m.timeline.lastChange}</span>
         {last.summary}
       </p>
       <Button
         variant="outline"
         size="sm"
         disabled={undo.isPending}
-        onClick={() => undo.mutate(last.id, { onSuccess: () => toast.success('Change undone'), onError: (e) => toast.error(e.message) })}
+        onClick={() => undo.mutate(last.id, { onSuccess: () => toast.success(m.timeline.changeUndone), onError: (e) => toast.error(e.message) })}
       >
-        Undo
+        {m.common.undo}
       </Button>
     </div>
   )
 }
 
 function Legend({ editable }: { editable: boolean }) {
+  const m = useMessages(routesMessages)
+  const t = m.timeline
   const swatch = 'inline-block h-3 w-3 rounded-[3px]'
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className={swatch} style={{ background: 'var(--route-1)' }} />
-        Stop
+        {m.common.stop}
       </li>
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className="inline-block h-3 w-[3px] rounded-full" style={{ background: 'var(--text)' }} />
-        Reload at depot
+        {t.legendReload}
       </li>
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className={swatch} style={{ background: 'color-mix(in srgb, var(--text) 10%, transparent)' }} />
-        Break
+        {t.legendBreak}
       </li>
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className={swatch} style={{ boxShadow: 'inset 0 0 0 1.5px var(--route-1)' }} />
-        Moved stop
+        {t.legendMoved}
       </li>
-      {editable && <li>Drag a stop to another row or time. Click it to see details, or use the arrow keys.</li>}
+      {editable && <li>{t.legendHint}</li>}
     </ul>
   )
 }

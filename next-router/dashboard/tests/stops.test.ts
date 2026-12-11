@@ -75,7 +75,7 @@ test('a column shows its first filled cell as the example', () => {
 
 test('the stop form reads a draft into a stop and back', () => {
   const draft = { ...emptyDraft, customer: 'Bu Ratna', addressRaw: 'Perum Griya Asri B-12', quantity: '4', windowStart: '10:00', windowEnd: '12:00', serviceMinutes: '5' }
-  const parsed = parseDraft(draft)
+  const parsed = parseDraft(draft, 'en')
   assert.ok('input' in parsed)
   assert.deepEqual(parsed.input.window, { start: 600, end: 720 })
   assert.equal(parsed.input.serviceMinutes, 5)
@@ -84,7 +84,7 @@ test('the stop form reads a draft into a stop and back', () => {
 
 test('the stop form explains what to fix', () => {
   const error = (patch: Partial<typeof emptyDraft>) => {
-    const r = parseDraft({ ...emptyDraft, customer: 'a', addressRaw: 'b', ...patch })
+    const r = parseDraft({ ...emptyDraft, customer: 'a', addressRaw: 'b', ...patch }, 'en')
     return 'error' in r ? r.error : null
   }
   assert.match(error({ windowStart: '10:00' }) ?? '', /start and an end/)

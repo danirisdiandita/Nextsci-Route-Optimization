@@ -10,7 +10,9 @@ import { DriverForm } from '@/features/drivers/components/DriverForm'
 import { useDeleteDriver } from '@/features/drivers/hooks/useDeleteDriver'
 import { useDriver } from '@/features/drivers/hooks/useDriver'
 import { useUpdateFleetDriver } from '@/features/drivers/hooks/useUpdateFleetDriver'
+import { driversMessages } from '@/features/drivers/messages'
 import { useDrivers } from '@/hooks/useDrivers'
+import { useMessages } from '@/hooks/useMessages'
 import { useVehicles } from '@/hooks/useVehicles'
 import { deriveDefaults } from '@/lib/driverDefaults'
 
@@ -23,12 +25,13 @@ export function DriverPage({ driverId }: { driverId: DriverId }) {
   const remove = useDeleteDriver()
   const navigate = useNavigate()
   const [confirming, setConfirming] = useState(false)
+  const { driverPage: t, common } = useMessages(driversMessages)
   const error = driver.error ?? drivers.error ?? vehicles.error
   if (error) {
     return (
       <section className="grid gap-4 p-6">
         <ErrorNotice error={error} />
-        <Link to="/drivers" className="text-sm text-brand">Back to drivers</Link>
+        <Link to="/drivers" className="text-sm text-brand">{t.backToDrivers}</Link>
       </section>
     )
   }
@@ -42,18 +45,18 @@ export function DriverPage({ driverId }: { driverId: DriverId }) {
         driver={d}
         vehicles={vehicles.data}
         defaults={deriveDefaults(drivers.data, vehicles.data)}
-        submitLabel="Save changes"
+        submitLabel={t.saveChanges}
         pending={update.isPending}
         error={update.error ?? remove.error}
-        onSubmit={(patch) => update.mutate({ driverId, patch }, { onSuccess: (saved) => toast.success(`${saved.name} saved`) })}
+        onSubmit={(patch) => update.mutate({ driverId, patch }, { onSuccess: (saved) => toast.success(common.saved(saved.name)) })}
         secondary={
           <>
             <Button variant="outline" nativeButton={false} render={<Link to="/drivers" />}>
-              Back
+              {common.back}
             </Button>
             <Button variant="outline" className="text-destructive" onClick={() => { remove.reset(); setConfirming(true) }}>
               <Trash2 aria-hidden="true" />
-              Delete
+              {common.delete}
             </Button>
           </>
         }
@@ -61,15 +64,15 @@ export function DriverPage({ driverId }: { driverId: DriverId }) {
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Delete ${d.name}?`}
-        description="Draft plans spread this driver's stops over the other drivers. A driver with a route that was already sent cannot be deleted. Their vehicle stays."
-        confirmLabel="Delete driver"
+        title={t.confirmTitle(d.name)}
+        description={t.confirmDescription}
+        confirmLabel={t.confirmLabel}
         destructive
         pending={remove.isPending}
         onConfirm={() =>
           remove.mutate(driverId, {
             onSuccess: () => {
-              toast.success(`${d.name} deleted`)
+              toast.success(common.deleted(d.name))
               void navigate({ to: '/drivers' })
             },
             onSettled: () => setConfirming(false),

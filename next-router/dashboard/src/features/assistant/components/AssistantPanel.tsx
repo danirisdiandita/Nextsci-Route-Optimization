@@ -11,10 +11,13 @@ import { useAgentMessages } from '@/features/assistant/hooks/useAgentMessages'
 import { useAskAgent } from '@/features/assistant/hooks/useAskAgent'
 import { useClearAgentMessages } from '@/features/assistant/hooks/useClearAgentMessages'
 import { useToday } from '@/features/assistant/hooks/useToday'
+import { assistantMessages } from '@/features/assistant/messages'
 import { useAgentPanel } from '@/hooks/useAgentPanel'
+import { useMessages } from '@/hooks/useMessages'
 
 /** The dispatch agent beside the page: the conversation, today's log, and a box to write in. */
 export function AssistantPanel() {
+  const t = useMessages(assistantMessages).panel
   const { setOpen } = useAgentPanel()
   const { data: messages } = useAgentMessages()
   const { data: today } = useToday()
@@ -48,31 +51,31 @@ export function AssistantPanel() {
     <div className="flex h-full flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
         <Sparkles aria-hidden="true" className="size-4 text-brand" />
-        <h2 className="text-sm font-[560]">Dispatch agent</h2>
+        <h2 className="text-sm font-[560]">{t.title}</h2>
         <Button
           variant="ghost"
           size="icon-sm"
           className="ml-auto"
-          aria-label="Clear the conversation"
+          aria-label={t.clear}
           disabled={!messages?.length || busy}
           onClick={() => setConfirmClear(true)}
         >
           <RotateCcw />
         </Button>
-        <Button variant="ghost" size="icon-sm" aria-label="Close the agent" onClick={() => setOpen(false)}>
+        <Button variant="ghost" size="icon-sm" aria-label={t.close} onClick={() => setOpen(false)}>
           <X />
         </Button>
       </header>
       <div className="flex-1 overflow-y-auto p-4">
         {messages?.length === 0 && (
           <p className="text-sm text-[var(--text-2)]">
-            I'm your dispatch agent. Tell me about your operation, or ask me to change today's plan. Nothing changes until you say so.
+            {t.intro}
           </p>
         )}
         {messages && <AgentMessages messages={messages} />}
         {busy && (
           <p role="status" className="mt-4 text-sm text-muted-foreground motion-safe:animate-pulse">
-            Working…
+            {t.working}
           </p>
         )}
         {suggestions.length > 0 && (
@@ -96,15 +99,15 @@ export function AssistantPanel() {
           onFilesChange={setFiles}
           onSubmit={() => send(draft, files)}
           busy={busy}
-          placeholder="Ask or tell the agent what to change..."
+          placeholder={t.placeholder}
         />
       </div>
       <ConfirmDialog
         open={confirmClear}
         onOpenChange={setConfirmClear}
-        title="Clear the conversation?"
-        description="The agent forgets what you told it, including a setup draft you have not confirmed. Your depots, drivers, stops, and plans stay."
-        confirmLabel="Clear"
+        title={t.confirmTitle}
+        description={t.confirmDescription}
+        confirmLabel={t.confirmLabel}
         destructive
         pending={clear.isPending}
         onConfirm={() => clear.mutate(undefined, { onSuccess: () => setConfirmClear(false) })}

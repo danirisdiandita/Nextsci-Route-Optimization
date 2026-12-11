@@ -9,6 +9,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { useDeleteOrder } from '@/features/stops/hooks/useDeleteOrder'
 import { useFixOrderLocation } from '@/features/stops/hooks/useFixOrderLocation'
 import { useUpdateOrder } from '@/features/stops/hooks/useUpdateOrder'
+import { stopsMessages } from '@/features/stops/messages'
+import { useMessages } from '@/hooks/useMessages'
 
 type Props = {
   order: Order
@@ -19,20 +21,20 @@ type Props = {
 
 /** The ways to fix one address: pick a match, retype it, keep the street, drop a pin, or skip the stop. */
 export function AddressFix({ order, pinning, onPinningChange }: Props) {
+  const t = useMessages(stopsMessages).addressFix
   const fix = useFixOrderLocation()
   const update = useUpdateOrder()
   const remove = useDeleteOrder()
   const [address, setAddress] = useState(order.addressRaw)
   const { geocode } = order
   const busy = fix.isPending || update.isPending || remove.isPending
-  const source = order.importId ? 'In file' : 'Typed'
 
   if (geocode.status === 'ok' || geocode.status === 'manual') {
     return (
       <div className="grid gap-2 text-sm">
-        <p className="text-muted-foreground">{`${geocode.status === 'manual' ? 'Pinned' : 'Placed'} at ${geocode.address}`}</p>
+        <p className="text-muted-foreground">{t.placedAt(geocode.status === 'manual', geocode.address)}</p>
         <Link to="/stops/$orderId" params={{ orderId: order.id }} className="text-brand">
-          Open stop
+          {t.openStop}
         </Link>
       </div>
     )
@@ -40,10 +42,10 @@ export function AddressFix({ order, pinning, onPinningChange }: Props) {
 
   return (
     <div className="grid gap-3 text-sm">
-      <p className="text-muted-foreground">{`${source}: "${order.addressRaw}"`}</p>
+      <p className="text-muted-foreground">{t.source(!order.importId, order.addressRaw)}</p>
       {geocode.status === 'check' && geocode.candidates.length > 0 && (
         <RadioGroup
-          aria-label={`Places that match ${order.customer}`}
+          aria-label={t.matchesFor(order.customer)}
           value={null}
           disabled={busy}
           onValueChange={(value) => fix.mutate({ orderId: order.id, fix: { kind: 'candidate', index: Number(value) } })}
@@ -58,9 +60,9 @@ export function AddressFix({ order, pinning, onPinningChange }: Props) {
       )}
       {geocode.status === 'check' && geocode.candidates.length === 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground">{`Best guess: ${geocode.address}`}</span>
+          <span className="text-muted-foreground">{t.bestGuess(geocode.address)}</span>
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => fix.mutate({ orderId: order.id, fix: { kind: 'pin', location: geocode.location, address: geocode.address } })}>
-            Keep this place
+            {t.keepPlace}
           </Button>
         </div>
       )}
@@ -71,19 +73,19 @@ export function AddressFix({ order, pinning, onPinningChange }: Props) {
           update.mutate({ orderId: order.id, patch: { addressRaw: address } })
         }}
       >
-        <Input aria-label={`Address for ${order.customer}`} value={address} onChange={(e) => setAddress(e.target.value)} className="h-8" />
+        <Input aria-label={t.addressFor(order.customer)} value={address} onChange={(e) => setAddress(e.target.value)} className="h-8" />
         <Button type="submit" size="sm" variant="outline" disabled={busy || address.trim() === order.addressRaw}>
-          Find again
+          {t.findAgain}
         </Button>
       </form>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button size="sm" variant={pinning ? 'default' : 'ghost'} aria-pressed={pinning} disabled={busy} onClick={() => onPinningChange(!pinning)}>
           <MapPin data-icon="inline-start" />
-          {pinning ? 'Click the map to place the pin' : 'Or drop the pin on the map'}
+          {pinning ? t.pinning : t.dropPin}
         </Button>
         {geocode.status === 'not_found' && (
           <Button size="sm" variant="ghost" className="text-muted-foreground" disabled={busy} onClick={() => remove.mutate(order.id)}>
-            Skip this stop
+            {t.skipStop}
           </Button>
         )}
       </div>

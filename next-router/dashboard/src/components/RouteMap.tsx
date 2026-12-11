@@ -1,7 +1,9 @@
 import { useRef, type KeyboardEvent, type MouseEvent } from 'react'
 import { streets } from '@/api/mock/geocode'
 import type { LatLng, RouteColor } from '@/api/types'
+import { componentMessages } from '@/components/messages'
 import { useElementSize } from '@/hooks/useElementSize'
+import { useMessages } from '@/hooks/useMessages'
 import { routeColorVar } from '@/lib/route'
 
 export type MapRoute = {
@@ -47,6 +49,7 @@ const PAD = 28
  * and the depot as a square. It zooms to fit what it shows, and sizes everything in screen pixels.
  */
 export function RouteMap({ label, depot, routes = [], stops = [], drivers = [], highlightedStopId, onStopClick, onMapClick, className }: Props) {
+  const t = useMessages(componentMessages).routeMap
   const ref = useRef<HTMLDivElement>(null)
   const { width, height } = useElementSize(ref)
   const points = [...(depot ? [depot] : []), ...stops.map((s) => s.location), ...routes.flatMap((r) => r.paths.flat()), ...drivers.map((d) => d.location)]
@@ -109,7 +112,7 @@ export function RouteMap({ label, depot, routes = [], stops = [], drivers = [], 
           })}
           {depot && (() => {
             const p = project(depot)
-            return <rect x={p.x - 6} y={p.y - 6} width={12} height={12} rx={2} style={{ fill: 'var(--text)', stroke: 'var(--surface-inset)' }} strokeWidth={2}><title>Depot</title></rect>
+            return <rect x={p.x - 6} y={p.y - 6} width={12} height={12} rx={2} style={{ fill: 'var(--text)', stroke: 'var(--surface-inset)' }} strokeWidth={2}><title>{t.depot}</title></rect>
           })()}
           {drivers.map((d) => {
             const p = project(d.location)

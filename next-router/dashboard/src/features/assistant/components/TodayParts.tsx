@@ -52,7 +52,10 @@ export function Panel({ tone, className, children }: { tone?: Tone; className?: 
 }
 
 type AskProps = Omit<ComponentProps<typeof Button>, 'onClick'> & {
-  /** What the button says to the agent, such as "Send now". The conversation records it. */
+  /**
+   * What the button says to the agent, such as "Send now". The conversation records it. Always English, because
+   * the agent reads English; pass children to label the button in the dispatcher's language.
+   */
   say: string
 }
 

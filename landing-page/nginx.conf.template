@@ -16,6 +16,24 @@ server {
     try_files $uri =404;
   }
 
+  # Each locale folder answers with a trailing slash, so /id and /en point at their prerendered pages.
+  location = /id {
+    return 301 /id/$is_args$args;
+  }
+
+  location = /en {
+    return 301 /en/$is_args$args;
+  }
+
+  # Paths are case-sensitive, so visitors who type /ID or /En go to the lowercase folder.
+  location ~ ^/(?:ID|Id|iD)(?:/(?<rest>.*))?$ {
+    return 301 /id/$rest$is_args$args;
+  }
+
+  location ~ ^/(?:EN|En|eN)(?:/(?<rest>.*))?$ {
+    return 301 /en/$rest$is_args$args;
+  }
+
   # The page itself must revalidate so a deploy shows up at once.
   location / {
     add_header Cache-Control "no-cache";

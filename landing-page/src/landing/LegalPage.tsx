@@ -1,15 +1,19 @@
+import type { Locale } from '../i18n'
 import './legal.css'
-import type { LegalDoc } from './legal'
+import { legal } from './legal'
 
-export default function LegalPage({ doc }: { doc: LegalDoc }) {
+export default function LegalPage({ locale, doc }: { locale: Locale; doc: 'terms' | 'privacy' }) {
+  const { tag, updatedLabel, [doc]: page } = legal[locale]
   return (
     <main className="gut legal">
       <article className="legal-inner">
-        <span className="mono-tag">Legal</span>
-        <h1 className="display-l">{doc.title}</h1>
-        <p className="caption legal-updated">Last updated {doc.updated}</p>
-        <p className="body-l">{doc.intro}</p>
-        {doc.sections.map((s) => (
+        <span className="mono-tag">{tag}</span>
+        <h1 className="display-l">{page.title}</h1>
+        <p className="caption legal-updated">
+          {updatedLabel} {page.updated}
+        </p>
+        <p className="body-l">{page.intro}</p>
+        {page.sections.map((s) => (
           <section key={s.heading}>
             <h2 className="heading-xs">{s.heading}</h2>
             {s.body.map((b) => (

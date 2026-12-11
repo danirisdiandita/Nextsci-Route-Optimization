@@ -12,6 +12,7 @@ import { ReviewStage } from '@/features/assistant/components/ReviewStage'
 import { SendStage } from '@/features/assistant/components/SendStage'
 import { SentStage } from '@/features/assistant/components/SentStage'
 import { useToday } from '@/features/assistant/hooks/useToday'
+import { useLocale } from '@/hooks/useLocale'
 import { formatDay } from '@/lib/time'
 
 /**
@@ -20,12 +21,13 @@ import { formatDay } from '@/lib/time'
  */
 export function TodayPage() {
   const { data: today, error } = useToday()
+  const { locale } = useLocale()
   if (error) return <ErrorNotice error={error} className="m-6" />
   if (!today) return <Skeleton className="m-6 h-64" />
   return (
     <>
       <HeaderSlot slot="title">
-        <span className="text-muted-foreground">{`· ${formatDay(today.day)}`}</span>
+        <span className="text-muted-foreground">{`· ${formatDay(today.day, locale)}`}</span>
       </HeaderSlot>
       <Stage today={today} />
     </>

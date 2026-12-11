@@ -14,22 +14,26 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { ImportedRow, ImportResult } from '@/features/stops/api'
 import { ImportSteps } from '@/features/stops/components/ImportSteps'
 import { assignColumn, exampleValue, fieldOfColumn } from '@/features/stops/importMapping'
-import { countByStatus, orderFieldLabel } from '@/features/stops/stopList'
+import { stopsMessages } from '@/features/stops/messages'
+import { countByStatus } from '@/features/stops/stopList'
 import { useCommitOrderImport } from '@/features/stops/hooks/useCommitOrderImport'
 import { useOrderImport } from '@/features/stops/hooks/useOrderImport'
 import { useOrderImportPreview } from '@/features/stops/hooks/useOrderImportPreview'
 import { useUpdateOrderImportMapping } from '@/features/stops/hooks/useUpdateOrderImportMapping'
+import { useMessages } from '@/hooks/useMessages'
 import { useOrders } from '@/hooks/useOrders'
 import { formatWindow } from '@/lib/time'
 
 const NONE = 'none'
-const fieldItems = [...orderFields.map((f) => ({ value: f as string, label: orderFieldLabel[f] })), { value: NONE, label: "Don't import" }]
+
+type Copy = (typeof stopsMessages)['en']['importMapping']
+type SkippedRow = { row: number; problem: keyof Copy['problems'] }
 
 /** Rows the import leaves out, numbered as in the spreadsheet, where the header is row 1. */
-const skippedRows = (preview: ImportedRow[]) =>
-  preview.flatMap((r, i) => (r.customer && r.addressRaw ? [] : [{ row: i + 2, problem: r.customer ? 'no address' : 'no customer name' }]))
+const skippedRows = (preview: ImportedRow[]): SkippedRow[] =>
+  preview.flatMap((r, i) => (r.customer && r.addressRaw ? [] : [{ row: i + 2, problem: r.customer ? 'noAddress' : 'noCustomer' }]))
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+const rowList = (skipped: SkippedRow[], t: Copy) => skipped.map((s) => t.row(s.row, t.problems[s.problem])).join(', ')
 
 /** Step 2 of the import: say which column fills each stop field, check a few rows, then place the addresses. */
 export function ImportMappingPage({ importId }: { importId: OrderImportId }) {
@@ -39,6 +43,9 @@ export function ImportMappingPage({ importId }: { importId: OrderImportId }) {
   const updateMapping = useUpdateOrderImportMapping()
   const commit = useCommitOrderImport()
   const [remember, setRemember] = useState(true)
+  const m = useMessages(stopsMessages)
+  const t = m.importMapping
+  const fieldItems = [...orderFields.map((f) => ({ value: f as string, label: m.fields[f] })), { value: NONE, label: t.dontImport }]
 
   if (!orderImport) {
     return (
@@ -58,7 +65,7 @@ export function ImportMappingPage({ importId }: { importId: OrderImportId }) {
       { importId, rememberMapping: remember },
       {
         onSuccess: (result) => {
-          toast.success(`Imported ${plural(result.orders.length, 'stop')}`, { description: resultLine(result) })
+          toast.success(t.imported(result.orders.length), { description: resultLine(result, t) })
           void navigate({ to: '/stops/review' })
         },
       },
@@ -70,10 +77,10 @@ export function ImportMappingPage({ importId }: { importId: OrderImportId }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-card px-4 py-3 text-sm">
         <FileSpreadsheet aria-hidden="true" className="size-4 text-[var(--success)]" />
         <span className="font-[560]">{orderImport.fileName}</span>
-        <span className="text-muted-foreground">{`${orderImport.rows.length} rows · ${orderImport.columns.length} columns`}</span>
+        <span className="text-muted-foreground">{t.fileSize(orderImport.rows.length, orderImport.columns.length)}</span>
         {!committed && (
           <Link to="/stops/import" className="ml-auto text-brand">
-            Replace file
+            {t.replaceFile}
           </Link>
         )}
       </div>
@@ -81,15 +88,15 @@ export function ImportMappingPage({ importId }: { importId: OrderImportId }) {
       {committed ? <ImportedSummary orderImport={orderImport} skipped={skipped} /> : null}
 
       <div className="grid gap-3">
-        <h2 className="text-base font-semibold">Match your columns to Next Router fields</h2>
+        <h2 className="text-base font-semibold">{t.heading}</h2>
         <div className="overflow-hidden rounded-lg border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Your column</TableHead>
-                <TableHead className="max-sm:hidden">Example value</TableHead>
+                <TableHead>{t.yourColumn}</TableHead>
+                <TableHead className="max-sm:hidden">{t.exampleValue}</TableHead>
                 <TableHead aria-hidden="true" className="w-8 max-sm:hidden" />
-                <TableHead>Next Router field</TableHead>
+                <TableHead>{t.routerField}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -97,14 +104,14 @@ export function ImportMappingPage({ importId }: { importId: OrderImportId }) {
                 const field = fieldOfColumn(orderImport.mapping, i)
                 return (
                   <TableRow key={i}>
-                    <TableCell className="font-[560]">{column || `Column ${i + 1}`}</TableCell>
+                    <TableCell className="font-[560]">{column || t.columnN(i + 1)}</TableCell>
                     <TableCell className="max-w-[240px] truncate text-muted-foreground max-sm:hidden">{exampleValue(orderImport.rows, i)}</TableCell>
                     <TableCell aria-hidden="true" className="text-muted-foreground max-sm:hidden">
                       <ArrowRight className="size-4" />
                     </TableCell>
                     <TableCell>
                       <Select items={fieldItems} value={field ?? NONE} disabled={committed || updateMapping.isPending} onValueChange={(v) => choose(i, v)}>
-                        <SelectTrigger aria-label={`Next Router field for ${column}`} className="w-[200px] max-sm:w-[160px]">
+                        <SelectTrigger aria-label={t.fieldFor(column)} className="w-[200px] max-sm:w-[160px]">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -131,7 +138,7 @@ export function ImportMappingPage({ importId }: { importId: OrderImportId }) {
         <div className="flex items-center gap-2">
           <Checkbox id="remember-mapping" checked={remember} onCheckedChange={setRemember} />
           <Label htmlFor="remember-mapping" className="font-normal">
-            Remember this mapping for the next import
+            {t.remember}
           </Label>
         </div>
       )}
@@ -139,16 +146,16 @@ export function ImportMappingPage({ importId }: { importId: OrderImportId }) {
 
       <div className="mt-auto flex justify-between gap-3 pt-4">
         <Button variant="outline" nativeButton={false} render={<Link to={committed ? '/stops' : '/stops/import'} />}>
-          Back
+          {m.back}
         </Button>
         {committed ? (
           <Button nativeButton={false} render={<Link to="/stops/review" />}>
-            Review addresses
+            {m.reviewAddresses}
             <ArrowRight data-icon="inline-end" />
           </Button>
         ) : (
           <Button disabled={commit.isPending || updateMapping.isPending} onClick={findAddresses}>
-            {commit.isPending ? 'Finding addresses' : 'Find addresses'}
+            {commit.isPending ? t.finding : t.find}
             <ArrowRight data-icon="inline-end" />
           </Button>
         )}
@@ -157,40 +164,41 @@ export function ImportMappingPage({ importId }: { importId: OrderImportId }) {
   )
 }
 
-function resultLine({ counts, skipped }: ImportResult) {
-  const placed = `${counts.ok} placed, ${counts.check} to check, ${counts.not_found} not found`
-  return skipped.length ? `${placed}. Skipped ${plural(skipped.length, 'row')}: ${skipped.map((s) => `row ${s.row} (${s.problem})`).join(', ')}.` : `${placed}.`
+function resultLine({ counts, skipped }: ImportResult, t: Copy) {
+  const placed = t.placed(counts.ok, counts.check, counts.not_found)
+  return skipped.length ? `${placed}. ${t.skippedRows(skipped.length, skipped.map((s) => t.row(s.row, s.problem)).join(', '))}` : `${placed}.`
 }
 
 /** The first rows as they will be saved, so a wrong column shows before anything is imported. */
-function ImportPreview({ rows, skipped }: { rows: ImportedRow[]; skipped: { row: number; problem: string }[] }) {
+function ImportPreview({ rows, skipped }: { rows: ImportedRow[]; skipped: SkippedRow[] }) {
+  const { importMapping: t, table } = useMessages(stopsMessages)
   const problems = rows.filter((r) => r.problems.length).length
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold">Preview</h2>
+        <h2 className="text-base font-semibold">{t.preview}</h2>
         <p className="text-xs text-muted-foreground">
-          {`${plural(rows.length - skipped.length, 'stop')} to import`}
-          {skipped.length > 0 && ` · ${plural(skipped.length, 'row')} without a name or address will be skipped`}
-          {problems > 0 && ` · ${plural(problems, 'row')} with a cell that could not be read`}
+          {t.toImport(rows.length - skipped.length)}
+          {skipped.length > 0 && t.willSkip(skipped.length)}
+          {problems > 0 && t.unreadable(problems)}
         </p>
       </div>
       <div className="overflow-x-auto rounded-lg border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Customer</TableHead>
-              <TableHead>Address</TableHead>
-              <TableHead>Window</TableHead>
-              <TableHead className="text-right">Load</TableHead>
+              <TableHead>{table.customer}</TableHead>
+              <TableHead>{table.address}</TableHead>
+              <TableHead>{table.window}</TableHead>
+              <TableHead className="text-right">{table.load}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.slice(0, 5).map((r, i) => (
               <TableRow key={i}>
-                <TableCell className="font-[560]">{r.customer || <span className="text-[var(--danger-text)]">No name</span>}</TableCell>
-                <TableCell className="max-w-[280px] truncate">{r.addressRaw || <span className="text-[var(--danger-text)]">No address</span>}</TableCell>
-                <TableCell className="text-muted-foreground">{r.window ? formatWindow(r.window) : 'Any time'}</TableCell>
+                <TableCell className="font-[560]">{r.customer || <span className="text-[var(--danger-text)]">{t.noName}</span>}</TableCell>
+                <TableCell className="max-w-[280px] truncate">{r.addressRaw || <span className="text-[var(--danger-text)]">{t.noAddress}</span>}</TableCell>
+                <TableCell className="text-muted-foreground">{r.window ? formatWindow(r.window) : table.anyTime}</TableCell>
                 <TableCell className="text-right tabular-nums">{r.quantity}</TableCell>
               </TableRow>
             ))}
@@ -198,23 +206,24 @@ function ImportPreview({ rows, skipped }: { rows: ImportedRow[]; skipped: { row:
         </Table>
       </div>
       {skipped.length > 0 && (
-        <p className="text-xs text-muted-foreground">{`Skipped: ${skipped.map((s) => `row ${s.row} (${s.problem})`).join(', ')}.`}</p>
+        <p className="text-xs text-muted-foreground">{t.skippedList(rowList(skipped, t))}</p>
       )}
     </div>
   )
 }
 
 /** What a finished import made: its stops by address status, and the rows it left out. */
-function ImportedSummary({ orderImport, skipped }: { orderImport: OrderImport; skipped: { row: number; problem: string }[] }) {
+function ImportedSummary({ orderImport, skipped }: { orderImport: OrderImport; skipped: SkippedRow[] }) {
+  const t = useMessages(stopsMessages).importMapping
   const { data: orders } = useOrders()
   const mine = orders?.filter((o) => o.importId === orderImport.id) ?? []
   const counts = countByStatus(mine)
   return (
     <div role="status" className="grid gap-1 rounded-lg border bg-card px-4 py-3 text-sm">
-      <p className="font-[560]">{`Imported ${plural(mine.length, 'stop')} from this file.`}</p>
+      <p className="font-[560]">{t.summary(mine.length)}</p>
       <p className="text-muted-foreground">
-        {`${counts.ready} ready, ${counts.check} to check, ${counts.not_found} not found.`}
-        {skipped.length > 0 && ` Skipped ${skipped.map((s) => `row ${s.row} (${s.problem})`).join(', ')}.`}
+        {t.summaryCounts(counts.ready, counts.check, counts.not_found)}
+        {skipped.length > 0 && t.summarySkipped(rowList(skipped, t))}
       </p>
     </div>
   )

@@ -2,8 +2,9 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { useId, useRef, useState } from 'react'
 import { HeroScene } from './HeroScene'
 import './landing.css'
+import type { Locale } from '../i18n'
 import { Nav } from './Site'
-import { approach, contact, hero, industries, openSource, services, work } from './content'
+import { content } from './content'
 
 function Chevron({ dir }: { dir: 'left' | 'right' }) {
   return (
@@ -21,12 +22,13 @@ const rise = (i: number) => ({
 
 const index = (i: number) => String(i + 1).padStart(2, '0')
 
-function Hero() {
+function Hero({ locale }: { locale: Locale }) {
+  const { hero, contact } = content[locale]
   return (
     <MotionConfig reducedMotion="user">
       <section className="hero ink-grid" id="top">
-        <HeroScene />
-        <Nav tone="media" />
+        <HeroScene locale={locale} />
+        <Nav tone="media" locale={locale} page="home" />
         <div className="gut hero-copy">
           <motion.h1 className="display-xl" {...rise(0)}>
             {hero.title[0]}
@@ -45,7 +47,7 @@ function Hero() {
             </a>
           </motion.div>
         </div>
-        <ul className="gut hero-capabilities" aria-label="What we build">
+        <ul className="gut hero-capabilities" aria-label={hero.capabilitiesLabel}>
           {hero.capabilities.map((c, i) => (
             <motion.li key={c} {...rise(3 + i)}>
               {c}
@@ -57,7 +59,8 @@ function Hero() {
   )
 }
 
-function Work() {
+function Work({ locale }: { locale: Locale }) {
+  const { work } = content[locale]
   const rail = useRef<HTMLDivElement>(null)
   const scroll = (dir: 1 | -1) => {
     const el = rail.current
@@ -70,10 +73,10 @@ function Work() {
       <div className="section-head">
         <h2 className="display-m">{work.title}</h2>
         <div className="rail-controls">
-          <button type="button" className="rail-btn" aria-label="Previous" onClick={() => scroll(-1)}>
+          <button type="button" className="rail-btn" aria-label={work.previous} onClick={() => scroll(-1)}>
             <Chevron dir="left" />
           </button>
-          <button type="button" className="rail-btn" aria-label="Next" onClick={() => scroll(1)}>
+          <button type="button" className="rail-btn" aria-label={work.next} onClick={() => scroll(1)}>
             <Chevron dir="right" />
           </button>
         </div>
@@ -107,7 +110,8 @@ function Work() {
   )
 }
 
-function Approach() {
+function Approach({ locale }: { locale: Locale }) {
+  const { approach } = content[locale]
   return (
     <section className="gut approach ink-grid" id="approach">
       <div className="approach-copy">
@@ -118,7 +122,7 @@ function Approach() {
           {approach.cta.label}
         </a>
       </div>
-      <ol className="stack" aria-label="The layers of a Nextsci system, top to bottom">
+      <ol className="stack" aria-label={approach.layersLabel}>
         {approach.layers.map((l, i) => (
           <li key={l.name} className={l.name === approach.active ? 'layer is-active' : 'layer'}>
             <span className="mono-tag layer-index">L{approach.layers.length - i}</span>
@@ -131,8 +135,8 @@ function Approach() {
   )
 }
 
-function Services() {
-  const { delivery, strategy } = services
+function Services({ locale }: { locale: Locale }) {
+  const { delivery, strategy } = content[locale].services
   return (
     <section className="gut services" id="services">
       <div className="two-up">
@@ -168,7 +172,8 @@ function Services() {
   )
 }
 
-function Industries() {
+function Industries({ locale }: { locale: Locale }) {
+  const { industries } = content[locale]
   const [selected, setSelected] = useState(0)
   const active = industries.list[selected]
   const panelId = useId()
@@ -179,7 +184,7 @@ function Industries() {
         <br />
         {industries.title[1]}
       </h2>
-      <div className="segmented" role="group" aria-label="Industries">
+      <div className="segmented" role="group" aria-label={industries.tabsLabel}>
         {industries.list.map((t, i) => (
           <button
             key={t.name}
@@ -215,7 +220,8 @@ function Industries() {
   )
 }
 
-function OpenSource() {
+function OpenSource({ locale }: { locale: Locale }) {
+  const { openSource } = content[locale]
   return (
     <section className="gut open-source" id="open-source">
       <div className="open-source-grid">
@@ -242,15 +248,15 @@ function OpenSource() {
   )
 }
 
-export default function Landing() {
+export default function Landing({ locale }: { locale: Locale }) {
   return (
     <main>
-      <Hero />
-      <Work />
-      <Approach />
-      <Services />
-      <Industries />
-      <OpenSource />
+      <Hero locale={locale} />
+      <Work locale={locale} />
+      <Approach locale={locale} />
+      <Services locale={locale} />
+      <Industries locale={locale} />
+      <OpenSource locale={locale} />
     </main>
   )
 }

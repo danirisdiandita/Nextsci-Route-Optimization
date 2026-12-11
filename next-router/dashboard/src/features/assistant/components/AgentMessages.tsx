@@ -1,11 +1,14 @@
 import { Check, CircleHelp, FileText } from 'lucide-react'
 import type { AgentMessage } from '@/api/types'
 import { isIncidentMessage } from '@/features/assistant/api'
+import { assistantMessages } from '@/features/assistant/messages'
 import { messageBlocks, type MessageBlock } from '@/features/assistant/messageText'
+import { useMessages } from '@/hooks/useMessages'
 import { formatMinute } from '@/lib/time'
 
 /** One block of an agent message: a paragraph, a list, a checklist, or a titled card. */
 export function MessageBlockView({ block }: { block: MessageBlock }) {
+  const t = useMessages(assistantMessages).log
   switch (block.kind) {
     case 'paragraph':
       return <p className="whitespace-pre-line">{block.text}</p>
@@ -22,7 +25,7 @@ export function MessageBlockView({ block }: { block: MessageBlock }) {
         <ul className="grid gap-1 rounded-lg border bg-card px-3 py-2 text-xs">
           {block.items.map((item) => (
             <li key={item.text} className={`flex gap-2 ${item.done ? 'text-[var(--success)]' : 'text-[var(--warning)]'}`}>
-              {item.done ? <Check aria-label="Done" className="mt-0.5 size-3.5 shrink-0" /> : <CircleHelp aria-label="Assumed" className="mt-0.5 size-3.5 shrink-0" />}
+              {item.done ? <Check aria-label={t.done} className="mt-0.5 size-3.5 shrink-0" /> : <CircleHelp aria-label={t.assumed} className="mt-0.5 size-3.5 shrink-0" />}
               <span>{item.text}</span>
             </li>
           ))}
@@ -68,12 +71,13 @@ function runsOf(messages: AgentMessage[]): Run[] {
 
 /** The conversation, oldest first: the dispatcher's messages on the right, the agent's replies and log on the left. */
 export function AgentMessages({ messages }: { messages: AgentMessage[] }) {
+  const t = useMessages(assistantMessages).log
   return (
     <ol className="grid gap-4 text-sm">
       {runsOf(messages).map((run) =>
         run.kind === 'log' ? (
           <li key={run.messages[0].id} className="grid gap-2">
-            <p className="text-xs font-[560] text-muted-foreground">Today's log</p>
+            <p className="text-xs font-[560] text-muted-foreground">{t.title}</p>
             <ol className="grid gap-2">
               {run.messages.map((m) => (
                 <li key={m.id} className="grid grid-cols-[40px_1fr] gap-2 text-[var(--text-2)]">

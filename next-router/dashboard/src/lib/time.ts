@@ -1,4 +1,5 @@
 import type { Day, Minute, TimeWindow } from '../api/types.ts'
+import { intlLocale, type Locale } from './i18n.ts'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -29,17 +30,21 @@ export function parseWindow(text: string): TimeWindow | null {
   return start !== null && end !== null && start < end ? { start, end } : null
 }
 
-/** 95 → "1h 35m", 40 → "40 min". */
-export function formatDuration(minutes: number): string {
+const minuteUnit: Record<Locale, string> = { en: 'min', id: 'mnt' }
+const hourUnit: Record<Locale, { h: string; m: string }> = { en: { h: 'h', m: 'm' }, id: { h: ' jam', m: ' mnt' } }
+
+/** 95 → "1h 35m", 40 → "40 min"; "1 jam 35 mnt" and "40 mnt" in Indonesian. */
+export function formatDuration(minutes: number, locale: Locale): string {
   const m = Math.round(Math.abs(minutes))
-  if (m < 60) return `${m} min`
-  return m % 60 === 0 ? `${m / 60}h` : `${Math.floor(m / 60)}h ${pad(m % 60)}m`
+  const u = hourUnit[locale]
+  if (m < 60) return `${m} ${minuteUnit[locale]}`
+  return m % 60 === 0 ? `${m / 60}${u.h}` : `${Math.floor(m / 60)}${u.h} ${pad(m % 60)}${u.m}`
 }
 
-/** 9 → "+9 min", -6 → "−6 min", 0 → "±0 min". */
-export function formatMinutesDelta(minutes: number): string {
+/** 9 → "+9 min", -6 → "−6 min", 0 → "±0 min", with "mnt" in Indonesian. */
+export function formatMinutesDelta(minutes: number, locale: Locale): string {
   const m = Math.round(minutes)
-  return `${m > 0 ? '+' : m < 0 ? '−' : '±'}${Math.abs(m)} min`
+  return `${m > 0 ? '+' : m < 0 ? '−' : '±'}${Math.abs(m)} ${minuteUnit[locale]}`
 }
 
 /** The calendar day of a moment, in local time. */
@@ -51,8 +56,8 @@ export function todayDay(): Day {
   return toDay(new Date())
 }
 
-/** "2026-11-21" → "Sat 21 Nov". */
-export function formatDay(day: Day): string {
+/** "2026-11-21" → "Sat 21 Nov" in English, "Sab 21 Nov" in Indonesian. */
+export function formatDay(day: Day, locale: Locale): string {
   const [y, m, d] = day.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+  return new Date(y, m - 1, d).toLocaleDateString(intlLocale[locale], { weekday: 'short', day: 'numeric', month: 'short' })
 }

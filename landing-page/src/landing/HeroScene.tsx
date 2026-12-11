@@ -1,7 +1,8 @@
 import { AnimatePresence, type Transition, motion, useReducedMotion } from 'motion/react'
 import { type ReactNode, useId } from 'react'
 import { useAutoAdvance } from '../hooks/useAutoAdvance'
-import { hero } from './content'
+import type { Locale } from '../i18n'
+import { content } from './content'
 import { type SceneId, VIEW, band, depot, forecast, hexes, history, hotThreshold, routes, today } from './heroScenes'
 
 const SCENE_MS = 6500
@@ -9,7 +10,9 @@ const ease = [0.22, 1, 0.36, 1] as const
 
 type Timing = (t: Transition) => Transition
 
-function Routing({ timing }: { timing: Timing }) {
+type SceneProps = { timing: Timing; labels: { today: string; forecast: string } }
+
+function Routing({ timing }: SceneProps) {
   return (
     <>
       {routes.flatMap((r, ri) =>
@@ -57,7 +60,7 @@ function Routing({ timing }: { timing: Timing }) {
   )
 }
 
-function Forecast({ timing }: { timing: Timing }) {
+function Forecast({ timing, labels }: SceneProps) {
   const clip = useId()
   return (
     <>
@@ -74,10 +77,10 @@ function Forecast({ timing }: { timing: Timing }) {
       <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={timing({ delay: 1.5, duration: 0.4 })}>
         <line className="scene-today" x1={today} x2={today} y1="90" y2="470" />
         <text className="scene-label" x={today + 10} y="104">
-          today
+          {labels.today}
         </text>
         <text className="scene-label" x="660" y="104" textAnchor="end">
-          forecast
+          {labels.forecast}
         </text>
       </motion.g>
       <clipPath id={clip}>
@@ -98,7 +101,7 @@ function Forecast({ timing }: { timing: Timing }) {
   )
 }
 
-function Hexagons({ timing }: { timing: Timing }) {
+function Hexagons({ timing }: SceneProps) {
   return (
     <>
       {hexes.map((h) => (
@@ -128,7 +131,7 @@ function Hexagons({ timing }: { timing: Timing }) {
   )
 }
 
-const scenes: Record<SceneId, (p: { timing: Timing }) => ReactNode> = {
+const scenes: Record<SceneId, (p: SceneProps) => ReactNode> = {
   routing: Routing,
   forecast: Forecast,
   hexagons: Hexagons,
@@ -137,7 +140,8 @@ const scenes: Record<SceneId, (p: { timing: Timing }) => ReactNode> = {
 /** The hero's animated picture: routing, forecasting, and a hex demand map, in turn.
  * The markup never depends on reduced motion, because the server cannot know it and hydration must match.
  * landing.css hides the looping parts under prefers-reduced-motion instead. */
-export function HeroScene() {
+export function HeroScene({ locale }: { locale: Locale }) {
+  const { hero } = content[locale]
   const reduce = useReducedMotion() ?? false
   const { index, run, select } = useAutoAdvance(hero.scenes.length, SCENE_MS, !reduce)
   const active = hero.scenes[index]
@@ -157,11 +161,11 @@ export function HeroScene() {
             exit={{ opacity: 0 }}
             transition={timing({ duration: 0.45 })}
           >
-            <Scene timing={timing} />
+            <Scene timing={timing} labels={hero} />
           </motion.svg>
         </AnimatePresence>
       </div>
-      <div className="hero-nodes" role="group" aria-label="Hero animation">
+      <div className="hero-nodes" role="group" aria-label={hero.scenesLabel}>
         {hero.scenes.map((s, i) => (
           <button key={s.id} type="button" className="hero-node" aria-pressed={i === index} onClick={() => select(i)}>
             {s.label}

@@ -15,16 +15,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { StopStatusBadge } from '@/features/stops/components/StopLocation'
 import { useDeleteOrders } from '@/features/stops/hooks/useDeleteOrders'
-import { countByStatus, filterStops, stopStatusLabel, stopStatusOf, stopStatuses, type StopFilter, type WindowFilter } from '@/features/stops/stopList'
+import { stopsMessages } from '@/features/stops/messages'
+import { countByStatus, filterStops, stopStatusOf, stopStatuses, windowFilters, type StopFilter } from '@/features/stops/stopList'
+import { useMessages } from '@/hooks/useMessages'
 import { useOrders } from '@/hooks/useOrders'
 import { formatWindow } from '@/lib/time'
-
-const statusItems = [{ value: 'all', label: 'All statuses' }, ...stopStatuses.map((s) => ({ value: s, label: stopStatusLabel[s] }))]
-const windowItems: { value: WindowFilter; label: string }[] = [
-  { value: 'all', label: 'Any window' },
-  { value: 'with', label: 'Has a time window' },
-  { value: 'without', label: 'No time window' },
-]
 
 /** Every stop, searchable and filterable, with bulk delete. A row opens the stop. */
 export function StopsPage() {
@@ -34,16 +29,20 @@ export function StopsPage() {
   const [filter, setFilter] = useState<StopFilter>({ text: '', status: 'all', window: 'all' })
   const [picked, setPicked] = useState<ReadonlySet<OrderId>>(new Set())
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const m = useMessages(stopsMessages)
+  const t = m.stopsPage
+  const statusItems = [{ value: 'all', label: t.allStatuses }, ...stopStatuses.map((s) => ({ value: s, label: m.status[s] }))]
+  const windowItems = windowFilters.map((w) => ({ value: w, label: t.windows[w] }))
 
   const actions = (
     <HeaderSlot slot="actions">
       <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/stops/import" />}>
         <Upload data-icon="inline-start" />
-        <span className="max-sm:sr-only">Import CSV</span>
+        <span className="max-sm:sr-only">{t.importCsv}</span>
       </Button>
       <Button size="sm" nativeButton={false} render={<Link to="/stops/new" />}>
         <Plus data-icon="inline-start" />
-        <span className="max-sm:sr-only">Add stop</span>
+        <span className="max-sm:sr-only">{m.addStop}</span>
       </Button>
     </HeaderSlot>
   )
@@ -58,15 +57,15 @@ export function StopsPage() {
   }
   if (!orders.length) {
     return (
-      <EmptyState icon={MapPinned} title="No stops yet">
+      <EmptyState icon={MapPinned} title={t.emptyTitle}>
         {actions}
-        <p className="mt-2 max-w-sm text-sm text-muted-foreground">Import the spreadsheet of today's orders, or add a stop by hand.</p>
+        <p className="mt-2 max-w-sm text-sm text-muted-foreground">{t.emptyBody}</p>
         <div className="mt-6 flex gap-2">
           <Button nativeButton={false} render={<Link to="/stops/import" />}>
-            Import stops
+            {m.importStops}
           </Button>
           <Button variant="outline" nativeButton={false} render={<Link to="/stops/new" />}>
-            Add stop
+            {m.addStop}
           </Button>
         </div>
       </EmptyState>
@@ -90,7 +89,7 @@ export function StopsPage() {
       selected.map((o) => o.id),
       {
         onSuccess: () => {
-          toast.success(`Deleted ${selected.length === 1 ? '1 stop' : `${selected.length} stops`}`)
+          toast.success(t.deleted(selected.length))
           setPicked(new Set())
           setConfirmDelete(false)
         },
@@ -103,15 +102,15 @@ export function StopsPage() {
       {actions}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="text-xl font-semibold tracking-[-0.012em]">Stops</h2>
+          <h2 className="text-xl font-semibold tracking-[-0.012em]">{t.heading}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {`${orders.length} stops · ${counts.ready} ready`}
-            {toFix > 0 && ` · ${toFix} need an address check`}
+            {t.summary(orders.length, counts.ready)}
+            {toFix > 0 && t.toFix(toFix)}
           </p>
         </div>
         {toFix > 0 && (
           <Button variant="secondary" size="sm" nativeButton={false} render={<Link to="/stops/review" />}>
-            Review addresses
+            {m.reviewAddresses}
           </Button>
         )}
       </div>
@@ -121,15 +120,15 @@ export function StopsPage() {
           <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
-            aria-label="Search stops"
-            placeholder="Search name, address, phone, notes"
+            aria-label={t.search}
+            placeholder={t.searchPlaceholder}
             value={filter.text}
             onChange={(e) => setFilter((f) => ({ ...f, text: e.target.value }))}
             className="pl-9"
           />
         </div>
         <Select items={statusItems} value={filter.status} onValueChange={(v) => setFilter((f) => ({ ...f, status: (v ?? 'all') as StopFilter['status'] }))}>
-          <SelectTrigger aria-label="Address status" className="w-[160px]">
+          <SelectTrigger aria-label={t.statusFilter} className="w-[160px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -141,7 +140,7 @@ export function StopsPage() {
           </SelectContent>
         </Select>
         <Select items={windowItems} value={filter.window} onValueChange={(v) => setFilter((f) => ({ ...f, window: v ?? 'all' }))}>
-          <SelectTrigger aria-label="Time window" className="w-[176px]">
+          <SelectTrigger aria-label={m.fields.window} className="w-[176px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -156,13 +155,13 @@ export function StopsPage() {
 
       {selected.length > 0 && (
         <div role="status" className="flex items-center justify-between gap-2 rounded-lg border bg-card px-4 py-2 text-sm">
-          <span>{`${selected.length} selected`}</span>
+          <span>{t.selected(selected.length)}</span>
           <div className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={() => setPicked(new Set())}>
-              Clear
+              {t.clear}
             </Button>
             <Button size="sm" variant="destructive" onClick={() => setConfirmDelete(true)}>
-              Delete
+              {t.delete}
             </Button>
           </div>
         </div>
@@ -175,17 +174,17 @@ export function StopsPage() {
             <TableRow>
               <TableHead className="w-10">
                 <Checkbox
-                  aria-label="Select all shown stops"
+                  aria-label={t.selectAll}
                   checked={allPicked}
                   indeterminate={selected.length > 0 && !allPicked}
                   onCheckedChange={(on) => setPicked(on ? new Set(shown.map((o) => o.id)) : new Set())}
                 />
               </TableHead>
-              <TableHead>Customer</TableHead>
-              <TableHead className="max-md:hidden">Address</TableHead>
-              <TableHead>Window</TableHead>
-              <TableHead className="text-right">Load</TableHead>
-              <TableHead className="max-sm:hidden">Status</TableHead>
+              <TableHead>{m.table.customer}</TableHead>
+              <TableHead className="max-md:hidden">{m.table.address}</TableHead>
+              <TableHead>{m.table.window}</TableHead>
+              <TableHead className="text-right">{m.table.load}</TableHead>
+              <TableHead className="max-sm:hidden">{m.table.status}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -197,7 +196,7 @@ export function StopsPage() {
                 onClick={() => void navigate({ to: '/stops/$orderId', params: { orderId: o.id } })}
               >
                 <TableCell onClick={(e) => e.stopPropagation()}>
-                  <Checkbox aria-label={`Select ${o.customer}`} checked={picked.has(o.id)} onCheckedChange={(on) => toggle(o.id, on)} />
+                  <Checkbox aria-label={t.select(o.customer)} checked={picked.has(o.id)} onCheckedChange={(on) => toggle(o.id, on)} />
                 </TableCell>
                 <TableCell className="font-[560]">
                   <Link to="/stops/$orderId" params={{ orderId: o.id }} onClick={(e) => e.stopPropagation()}>
@@ -205,7 +204,7 @@ export function StopsPage() {
                   </Link>
                 </TableCell>
                 <TableCell className="max-w-[320px] truncate text-muted-foreground max-md:hidden">{o.addressRaw}</TableCell>
-                <TableCell className="tabular-nums">{o.window ? formatWindow(o.window) : <span className="text-muted-foreground">Any time</span>}</TableCell>
+                <TableCell className="tabular-nums">{o.window ? formatWindow(o.window) : <span className="text-muted-foreground">{m.table.anyTime}</span>}</TableCell>
                 <TableCell className="text-right tabular-nums">{o.quantity}</TableCell>
                 <TableCell className="max-sm:hidden">
                   <StopStatusBadge status={stopStatusOf(o.geocode)} />
@@ -214,15 +213,15 @@ export function StopsPage() {
             ))}
           </TableBody>
         </Table>
-        {shown.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">No stops match these filters.</p>}
+        {shown.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">{t.noMatch}</p>}
       </div>
 
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title={`Delete ${selected.length === 1 ? '1 stop' : `${selected.length} stops`}?`}
-        description="They leave the stop list and any draft plan. Nothing is deleted if one of them is on a route already sent to a driver."
-        confirmLabel="Delete"
+        title={t.deleteTitle(selected.length)}
+        description={t.deleteBody}
+        confirmLabel={t.delete}
         destructive
         pending={remove.isPending}
         onConfirm={deleteSelected}

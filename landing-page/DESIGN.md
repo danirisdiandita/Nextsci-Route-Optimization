@@ -4,7 +4,7 @@ This file defines the design of the Nextsci website in `landing-page/`: the land
 
 Every value below exists as a CSS custom property in [`src/site.css`](src/site.css). That file is the only one in `landing-page/src/` allowed to hold a raw color. `scripts/check-design.sh` fails when a color appears anywhere else. Use `var(--token)` in components. If no token fits, add one to `site.css` and to the tables here in the same commit.
 
-All copy and links live in [`src/landing/content.ts`](src/landing/content.ts). Change words there, not in the components.
+All copy and links live in [`src/landing/content.ts`](src/landing/content.ts), once per locale: English and Indonesian. Change words there, not in the components, and change both languages together. Indonesian copy is written for operations managers in Indonesia, not translated word for word, and keeps brand names and code as they are.
 
 ## 1. Principles
 
@@ -120,6 +120,8 @@ An ink strip above the nav on every page: a 6px signal square, 12px text, and an
 
 The mark and the "nextsci" wordmark, five section links (14px, weight 500), and a small signal "Get in touch" button. `Nav` takes a tone: `media` sits inside the ink hero with links at `--white-70`, and `light` sits on paper with a hairline below. Below 760px the links hide.
 
+Left of the button, a language switch reads `EN / ID` in 12px mono and links to the same page in the other language. The current language is `--white` on the hero and `--ink` on paper. The other one and the slash are `--white-55` on the hero and `--text-muted` on paper. It stays visible on mobile.
+
 ### Hero
 
 A full-bleed `.ink-grid` section. The headline breaks over two lines, and the second line is `--signal` ("Operations, / optimised."). A `--white-70` lead, a signal button, and a ghost button follow. A hairline-topped strip of uppercase mono capability words closes it.
@@ -202,4 +204,4 @@ A 720px column on paper: a mono "Legal" tag, a `display-l` title, the updated da
 	node scripts/screenshot.mjs http://localhost:4173/ /tmp/site-390.png 390
 	```
 
-3. Run `node scripts/e2e/website.mjs http://localhost:4173`. It checks the hero and its scenes, the section anchors, the industry switcher, the rail arrows, the legal pages, sideways scrolling, and console errors.
+3. Run `node scripts/e2e/website.mjs http://localhost:4173`. It checks the hero and its scenes, the section anchors, the industry switcher, the rail arrows, the legal pages, the Indonesian pages and the language switch, sideways scrolling, and console errors.

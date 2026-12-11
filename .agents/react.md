@@ -67,6 +67,17 @@ The dashboard has no backend for depots, drivers, stops, or plans yet. Until it 
 
 Replace the re-export in the feature's `api.ts`, or the import in the shared hook, with a function of the same signature that calls `fetch` and parses the response into the type from `src/api/types.ts`. The hooks and screens do not change. Delete the mock module when nothing imports it.
 
+## Copy and languages
+
+The dashboard and the website speak English and Indonesian. `scripts/check-react.sh` fails when text or a copy attribute (`aria-label`, `title`, `placeholder`, `label`, `alt`) is written in JSX, except brand names, channel names, and sample addresses.
+
+- **One table per folder.** Copy lives in a `messages.ts` beside the code that shows it, such as `src/features/stops/messages.ts` or `src/app/shell/messages.ts`. Write the English entry first and type the other with it, so a missing Indonesian key fails the typecheck: `const en = { ... }; export const stopsMessages: Messages<typeof en> = { en, id: { ... } }`. `Messages` and `Locale` are in `src/lib/i18n.ts` (the website: `src/i18n.ts`).
+- **Copy with values is a function.** Write `stops: (n: number) => ...` and handle plurals inside it. Indonesian nouns do not inflect.
+- **Reading it.** In the dashboard a component calls `const t = useMessages(stopsMessages)`. A plain helper in `src/lib/` or a feature module takes a `locale: Locale` argument, or the messages, from its caller. Dates and numbers format through `intlLocale[locale]`. The website passes its `locale` prop down from `App`.
+- **Data stays as stored.** Values saved in the mock, such as a failed stop's reason, stay English. A screen translates them when it shows them. Text the mock server writes, such as the agent's replies and its error messages, is English until a backend answers in the user's language.
+- **English text is part of the tests.** The end-to-end scripts in `scripts/` select by English text, so change English copy and the scripts together.
+- **Words.** Use the same Indonesian word for a domain term everywhere: stop → pemberhentian, route → rute, plan → rencana, driver → pengemudi, vehicle → kendaraan, depot → depo, time window → jendela waktu, import → impor, agent → agen, workspace → ruang kerja. Address the user as "Anda".
+
 ## Query keys
 
 Define every query key in `src/lib/queryKeys.ts`, then use it from there. Never write a key array inline in a hook.

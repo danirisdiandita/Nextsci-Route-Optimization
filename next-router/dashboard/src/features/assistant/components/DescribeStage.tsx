@@ -6,6 +6,8 @@ import type { AgentFile } from '@/features/assistant/api'
 import { Composer } from '@/features/assistant/components/Composer'
 import { useAgentBusy } from '@/features/assistant/hooks/useAgentBusy'
 import { useAskAgent } from '@/features/assistant/hooks/useAskAgent'
+import { assistantMessages } from '@/features/assistant/messages'
+import { useMessages } from '@/hooks/useMessages'
 import { useSampleOrdersFile } from '@/hooks/useSampleOrdersFile'
 
 const SAMPLE =
@@ -13,6 +15,7 @@ const SAMPLE =
 
 /** Design NS 01: an empty workspace. The dispatcher describes the operation, and the agent drafts the setup. */
 export function DescribeStage() {
+  const t = useMessages(assistantMessages).describe
   const ask = useAskAgent()
   const busy = useAgentBusy()
   const sample = useSampleOrdersFile()
@@ -26,9 +29,9 @@ export function DescribeStage() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
       <img src="/favicon.svg" alt="" className="size-10" />
-      <h2 className="mt-6 text-2xl font-semibold tracking-[-0.02em]">Let's plan your first day</h2>
+      <h2 className="mt-6 text-2xl font-semibold tracking-[-0.02em]">{t.title}</h2>
       <p className="mt-3 max-w-[560px] text-sm text-muted-foreground">
-        Describe your operation in your own words. The agent sets up the depot, drivers, and shifts, and shows you what it understood.
+        {t.body}
       </p>
       <div className="mt-8 w-full max-w-[560px]">
         <Composer
@@ -39,19 +42,19 @@ export function DescribeStage() {
           onFilesChange={setFiles}
           busy={busy}
           onSubmit={() => ask.mutate({ text, files })}
-          placeholder="Where do your drivers load, how many are there, when do they work, and what do they carry?"
+          placeholder={t.placeholder}
         />
         <ErrorNotice error={ask.error} className="mt-3 text-left" />
       </div>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         <Button variant="outline" size="sm" className="rounded-full" onClick={trySample} disabled={!sample.data}>
-          Try with sample data
+          {t.trySample}
         </Button>
         <Button variant="outline" size="sm" className="rounded-full" nativeButton={false} render={<Link to="/drivers" />}>
-          Import my drivers from CSV
+          {t.importDrivers}
         </Button>
         <Button variant="outline" size="sm" className="rounded-full" nativeButton={false} render={<Link to="/onboarding" />}>
-          Set up by hand instead
+          {t.byHand}
         </Button>
       </div>
     </div>

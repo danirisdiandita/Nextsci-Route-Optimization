@@ -325,9 +325,44 @@ button {
   color: var(--white-70);
 }
 
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.lang-switch {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font: 400 12px/1 var(--font-mono);
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+.lang-switch a {
+  padding: 8px 4px;
+}
+
+.lang-switch [aria-current] {
+  color: var(--ink);
+}
+
+.nav-media .lang-switch {
+  color: var(--white-55);
+}
+
+.nav-media .lang-switch [aria-current] {
+  color: var(--white);
+}
+
 @media (max-width: 760px) {
   .nav-links {
     display: none;
+  }
+
+  .nav-right {
+    gap: 12px;
   }
 }
 

@@ -10,22 +10,22 @@ import { AddDriversDialog } from '@/features/drivers/components/AddDriversDialog
 import { DefaultsBar } from '@/features/drivers/components/DefaultsBar'
 import { DriversTable } from '@/features/drivers/components/DriversTable'
 import { useApplyDriverDefaults } from '@/features/drivers/hooks/useApplyDriverDefaults'
+import { driversMessages } from '@/features/drivers/messages'
 import { useDrivers } from '@/hooks/useDrivers'
+import { useLocale } from '@/hooks/useLocale'
+import { useMessages } from '@/hooks/useMessages'
 import { useVehicles } from '@/hooks/useVehicles'
 import { useWorkspace } from '@/hooks/useWorkspace'
 import {
   deriveDefaults,
   differences,
   draftOfDefaults,
-  formatBreak,
   parseDefaultsDraft,
-  vehicleKindLabel,
   vehicleOf,
   type DefaultsDraft,
   type DefaultsErrors,
 } from '@/lib/driverDefaults'
 import { nextSetupStep } from '@/lib/setupSteps'
-import { formatWindow } from '@/lib/time'
 
 /** Setup step 2, and the drivers screen after setup (design NM 03). */
 export function DriversPage() {
@@ -39,13 +39,15 @@ export function DriversPage() {
 }
 
 function DriversBody({ drivers, vehicles, workspace }: { drivers: Driver[]; vehicles: Vehicle[]; workspace: Workspace }) {
-  const [draft, setDraft] = useState<DefaultsDraft>(() => draftOfDefaults(deriveDefaults(drivers, vehicles)))
+  const { locale } = useLocale()
+  const [draft, setDraft] = useState<DefaultsDraft>(() => draftOfDefaults(deriveDefaults(drivers, vehicles), locale))
   const [errors, setErrors] = useState<DefaultsErrors>({})
   const [adding, setAdding] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const apply = useApplyDriverDefaults()
   const navigate = useNavigate()
-  const parsed = parseDefaultsDraft(draft)
+  const { driversPage: t, common } = useMessages(driversMessages)
+  const parsed = parseDefaultsDraft(draft, locale)
   // While the bar holds a typo, compare rows with the last defaults that parse: what most drivers share.
   const defaults = 'defaults' in parsed ? parsed.defaults : deriveDefaults(drivers, vehicles)
   const changing = drivers.filter((d) => differences(d, vehicleOf(d, vehicles), defaults).size > 0)
@@ -56,14 +58,14 @@ function DriversBody({ drivers, vehicles, workspace }: { drivers: Driver[]; vehi
   const requestApply = () => {
     if ('errors' in parsed) return setErrors(parsed.errors)
     setErrors({})
-    if (!changing.length) return void toast.success('Every driver already has these defaults')
+    if (!changing.length) return void toast.success(t.alreadyDefaults)
     setConfirming(true)
   }
   const confirmApply = () =>
     apply.mutate(
       { driverIds: drivers.map((d) => d.id), defaults },
       {
-        onSuccess: () => toast.success(`Applied the defaults to ${drivers.length} drivers`),
+        onSuccess: () => toast.success(t.applied(drivers.length)),
         onSettled: () => setConfirming(false),
       },
     )
@@ -72,29 +74,29 @@ function DriversBody({ drivers, vehicles, workspace }: { drivers: Driver[]; vehi
     <section className="flex flex-1 flex-col gap-5 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold tracking-[-0.012em]">Who drives, and what do they carry?</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Set defaults once, then change any driver who differs.</p>
+          <h2 className="text-xl font-semibold tracking-[-0.012em]">{t.heading}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t.subheading}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" nativeButton={false} render={<Link to="/drivers/vehicles" />}>
             <Truck aria-hidden="true" />
-            Vehicles
+            {t.vehicles}
           </Button>
           <Button variant="outline" disabled={!hasDepot} onClick={() => setAdding(true)}>
             <Upload aria-hidden="true" />
-            Import CSV
+            {t.importCsv}
           </Button>
           <Button variant="outline" disabled={!hasDepot} nativeButton={false} render={<Link to="/drivers/new" />}>
             <Plus aria-hidden="true" />
-            Add driver
+            {t.addDriver}
           </Button>
         </div>
       </div>
 
       {!hasDepot && (
         <p role="status" className="rounded-md border bg-card px-3 py-2 text-sm">
-          Vehicles start from a depot, so add your depot first.{' '}
-          <Link to="/depots/new" className="font-[560] text-brand hover:underline">Add depot</Link>
+          {common.noDepotNotice}{' '}
+          <Link to="/depots/new" className="font-[560] text-brand hover:underline">{common.addDepot}</Link>
         </p>
       )}
 
@@ -112,17 +114,17 @@ function DriversBody({ drivers, vehicles, workspace }: { drivers: Driver[]; vehi
         <>
           <DriversTable drivers={drivers} vehicles={vehicles} defaults={defaults} />
           <p className="-mt-2 text-xs text-muted-foreground">
-            Rows in bold differ from the defaults. Drivers sign in with their phone number; no app account needed yet.
+            {t.tableNote}
           </p>
         </>
       ) : (
         <div className="flex flex-col items-center rounded-lg border border-dashed px-6 py-10 text-center">
           <UsersRound aria-hidden="true" className="size-5 text-muted-foreground" />
-          <h3 className="mt-3 font-[560]">No drivers yet</h3>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">Paste your drivers from a spreadsheet, or add them one at a time. Each one gets the defaults above.</p>
+          <h3 className="mt-3 font-[560]">{t.emptyTitle}</h3>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">{t.emptyBody}</p>
           <Button className="mt-4" disabled={!hasDepot} onClick={() => setAdding(true)}>
             <Plus aria-hidden="true" />
-            Add several drivers
+            {t.addSeveral}
           </Button>
         </div>
       )}
@@ -130,11 +132,11 @@ function DriversBody({ drivers, vehicles, workspace }: { drivers: Driver[]; vehi
       {inSetup && (
         <div className="mt-auto flex items-center justify-between gap-2 pt-4">
           <Button variant="outline" nativeButton={false} render={<Link to="/onboarding" />}>
-            Back
+            {common.back}
           </Button>
           {drivers.length > 0 && (
             <Button onClick={() => void navigate({ to: next?.to ?? '/onboarding' })}>
-              {`Continue with ${drivers.length} driver${drivers.length === 1 ? '' : 's'}`}
+              {t.continueWith(drivers.length)}
               <ArrowRight aria-hidden="true" />
             </Button>
           )}
@@ -145,9 +147,9 @@ function DriversBody({ drivers, vehicles, workspace }: { drivers: Driver[]; vehi
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Apply the defaults to all ${drivers.length} drivers?`}
-        description={`${changing.map((d) => d.name).slice(0, 3).join(', ')}${changing.length > 3 ? ` and ${changing.length - 3} more` : ''} will change to ${formatWindow(defaults.shift)}, ${formatBreak(defaults.break).toLowerCase()}, and a ${vehicleKindLabel[defaults.vehicle.kind].toLowerCase()} for ${defaults.vehicle.capacity} boxes.`}
-        confirmLabel={`Apply to all ${drivers.length}`}
+        title={t.confirmTitle(drivers.length)}
+        description={t.confirmDescription(changing.slice(0, 3).map((d) => d.name), changing.length - 3, defaults)}
+        confirmLabel={t.applyAll(drivers.length)}
         pending={apply.isPending}
         onConfirm={confirmApply}
       />

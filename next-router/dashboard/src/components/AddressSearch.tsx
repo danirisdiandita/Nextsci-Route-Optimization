@@ -1,7 +1,9 @@
 import { MapPin, Search } from 'lucide-react'
 import { useId, useState, type KeyboardEvent } from 'react'
 import type { GeocodeCandidate } from '@/api/types'
+import { componentMessages } from '@/components/messages'
 import { useAddressSearch } from '@/hooks/useAddressSearch'
+import { useMessages } from '@/hooks/useMessages'
 
 type Props = {
   id: string
@@ -16,6 +18,7 @@ type Props = {
 
 /** An address field that suggests matching addresses below it, picked with the mouse or the arrow keys. */
 export function AddressSearch({ id, value, onChange, onPick, invalid, placeholder }: Props) {
+  const t = useMessages(componentMessages).addressSearch
   const listId = useId()
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
@@ -63,7 +66,7 @@ export function AddressSearch({ id, value, onChange, onPick, invalid, placeholde
           className="h-10 w-full min-w-0 rounded-lg border border-input bg-inset pr-3 pl-9 text-sm text-foreground transition-colors outline-none placeholder:text-muted-foreground hover:border-[var(--border-strong)] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
         />
       </div>
-      <ul id={listId} role="listbox" aria-label="Matching addresses" hidden={!shown.length} className="mt-1 overflow-hidden rounded-lg border bg-popover text-sm">
+      <ul id={listId} role="listbox" aria-label={t.matches} hidden={!shown.length} className="mt-1 overflow-hidden rounded-lg border bg-popover text-sm">
         {shown.map((c, i) => (
           <li
             key={c.address}
