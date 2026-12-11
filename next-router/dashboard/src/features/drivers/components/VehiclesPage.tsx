@@ -14,10 +14,12 @@ import { VehicleKindSelect } from '@/features/drivers/components/VehicleKindSele
 import { useCreateVehicle } from '@/features/drivers/hooks/useCreateVehicle'
 import { useDeleteVehicle } from '@/features/drivers/hooks/useDeleteVehicle'
 import { useUpdateVehicle } from '@/features/drivers/hooks/useUpdateVehicle'
+import { driversMessages } from '@/features/drivers/messages'
 import { useDepots } from '@/hooks/useDepots'
 import { useDrivers } from '@/hooks/useDrivers'
+import { useMessages } from '@/hooks/useMessages'
 import { useVehicles } from '@/hooks/useVehicles'
-import { parseCapacity, vehicleKindLabel } from '@/lib/driverDefaults'
+import { parseCapacity } from '@/lib/driverDefaults'
 
 /** Which row edits in place: none, a new vehicle, or one that exists. */
 type Editing = null | 'new' | VehicleId
@@ -30,6 +32,8 @@ export function VehiclesPage() {
   const remove = useDeleteVehicle()
   const [editing, setEditing] = useState<Editing>(null)
   const [deleting, setDeleting] = useState<Vehicle | null>(null)
+  const copy = useMessages(driversMessages)
+  const { vehicles: t, common } = copy
   const error = vehicles.error ?? depots.error ?? drivers.error
   if (error) return <ErrorNotice error={error} className="m-6" />
   if (!vehicles.data || !depots.data || !drivers.data) return null
@@ -41,16 +45,16 @@ export function VehiclesPage() {
       <HeaderSlot slot="actions">
         <Button disabled={!hasDepot || editing === 'new'} onClick={() => setEditing('new')}>
           <Plus aria-hidden="true" />
-          Add vehicle
+          {t.addVehicle}
         </Button>
       </HeaderSlot>
       <p className="text-sm text-muted-foreground">
-        {`${vehicles.data.length} vehicle${vehicles.data.length === 1 ? '' : 's'}. Capacity is how many boxes fit on one trip.`}
+        {t.summary(vehicles.data.length)}
       </p>
       {!hasDepot && (
         <p role="status" className="rounded-md border bg-card px-3 py-2 text-sm">
-          Vehicles start from a depot, so add your depot first.{' '}
-          <Link to="/depots/new" className="font-[560] text-brand hover:underline">Add depot</Link>
+          {common.noDepotNotice}{' '}
+          <Link to="/depots/new" className="font-[560] text-brand hover:underline">{common.addDepot}</Link>
         </p>
       )}
       <ErrorNotice error={remove.error} />
@@ -58,12 +62,12 @@ export function VehiclesPage() {
         <Table className="min-w-[760px]">
           <TableHeader className="bg-inset">
             <TableRow>
-              <TableHead className="w-[28%]">Name</TableHead>
-              <TableHead>Kind</TableHead>
-              <TableHead>Capacity</TableHead>
-              <TableHead>Depot</TableHead>
-              <TableHead>Driver</TableHead>
-              <TableHead className="w-24"><span className="sr-only">Actions</span></TableHead>
+              <TableHead className="w-[28%]">{common.name}</TableHead>
+              <TableHead>{common.kind}</TableHead>
+              <TableHead>{common.capacity}</TableHead>
+              <TableHead>{common.depot}</TableHead>
+              <TableHead>{common.driver}</TableHead>
+              <TableHead className="w-24"><span className="sr-only">{t.actions}</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -73,16 +77,16 @@ export function VehiclesPage() {
               ) : (
                 <TableRow key={v.id}>
                   <TableCell className="font-[560]">{v.name}</TableCell>
-                  <TableCell className="text-[var(--text-2)]">{vehicleKindLabel[v.kind]}</TableCell>
-                  <TableCell className="tabular-nums">{`${v.capacity} boxes`}</TableCell>
+                  <TableCell className="text-[var(--text-2)]">{copy.vehicleKinds[v.kind]}</TableCell>
+                  <TableCell className="tabular-nums">{common.capacityBoxes(v.capacity)}</TableCell>
                   <TableCell className="text-[var(--text-2)]">{depots.data.find((d) => d.id === v.depotId)?.name}</TableCell>
                   <TableCell><DriverLinks drivers={driversOf(v)} /></TableCell>
                   <TableCell>
                     <span className="flex justify-end gap-1">
-                      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${v.name}`} onClick={() => setEditing(v.id)}>
+                      <Button variant="ghost" size="icon-sm" aria-label={common.editName(v.name)} onClick={() => setEditing(v.id)}>
                         <Pencil aria-hidden="true" />
                       </Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Delete ${v.name}`} onClick={() => { remove.reset(); setDeleting(v) }}>
+                      <Button variant="ghost" size="icon-sm" aria-label={common.deleteName(v.name)} onClick={() => { remove.reset(); setDeleting(v) }}>
                         <Trash2 aria-hidden="true" />
                       </Button>
                     </span>
@@ -94,7 +98,7 @@ export function VehiclesPage() {
             {!vehicles.data.length && editing !== 'new' && (
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
-                  No vehicles yet. Adding a driver gives them one, or add a vehicle here.
+                  {t.empty}
                 </TableCell>
               </TableRow>
             )}
@@ -104,20 +108,20 @@ export function VehiclesPage() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title={`Delete ${deleting?.name ?? 'vehicle'}?`}
+        title={t.confirmTitle(deleting?.name)}
         description={
           deleting && driversOf(deleting).length
-            ? `${driversOf(deleting).map((d) => d.name).join(', ')} will have no vehicle, and draft plans drop their routes. A vehicle on a sent route cannot be deleted.`
-            : 'No driver uses this vehicle. This cannot be undone.'
+            ? t.confirmWithDrivers(driversOf(deleting).map((d) => d.name))
+            : t.confirmUnused
         }
-        confirmLabel="Delete vehicle"
+        confirmLabel={t.confirmLabel}
         destructive
         pending={remove.isPending}
         onConfirm={() => {
           const v = deleting
           if (!v) return
           remove.mutate(v.id, {
-            onSuccess: () => toast.success(`${v.name} deleted`),
+            onSuccess: () => toast.success(common.deleted(v.name)),
             onSettled: () => setDeleting(null),
           })
         }}
@@ -127,7 +131,8 @@ export function VehiclesPage() {
 }
 
 function DriverLinks({ drivers }: { drivers: Driver[] }) {
-  if (!drivers.length) return <span className="text-muted-foreground">Nobody</span>
+  const nobody = useMessages(driversMessages).vehicles.nobody
+  if (!drivers.length) return <span className="text-muted-foreground">{nobody}</span>
   return (
     <span className="flex flex-wrap gap-x-2">
       {drivers.map((d) => (
@@ -142,6 +147,7 @@ function DriverLinks({ drivers }: { drivers: Driver[] }) {
 type RowDraft = { name: string; kind: VehicleKind; capacity: string; depotId: string }
 
 function VehicleEditRow({ vehicle, depots, drivers, onDone }: { vehicle: Vehicle | null; depots: Depot[]; drivers: Driver[]; onDone: () => void }) {
+  const { vehicles: t, common } = useMessages(driversMessages)
   const create = useCreateVehicle()
   const update = useUpdateVehicle()
   const [draft, setDraft] = useState<RowDraft>({
@@ -156,14 +162,14 @@ function VehicleEditRow({ vehicle, depots, drivers, onDone }: { vehicle: Vehicle
   const pending = create.isPending || update.isPending
   const save = () => {
     const capacity = parseCapacity(draft.capacity)
-    if (!draft.name.trim()) return setProblem(new Error('Give the vehicle a name, such as its plate.'))
-    if (capacity === null) return setProblem(new Error('Capacity is a whole number of boxes, 1 or more.'))
-    if (!depot) return setProblem(new Error('Pick the depot the vehicle starts from.'))
+    if (!draft.name.trim()) return setProblem(new Error(t.nameRequired))
+    if (capacity === null) return setProblem(new Error(common.capacityWhole))
+    if (!depot) return setProblem(new Error(t.depotRequired))
     setProblem(null)
     const input = { name: draft.name, kind: draft.kind, capacity, depotId: depot.id }
     const done = {
       onSuccess: (v: Vehicle) => {
-        toast.success(`${v.name} saved`)
+        toast.success(common.saved(v.name))
         onDone()
       },
     }
@@ -181,12 +187,12 @@ function VehicleEditRow({ vehicle, depots, drivers, onDone }: { vehicle: Vehicle
   return (
     <>
       <TableRow onKeyDown={keys} className="bg-inset hover:bg-inset">
-        <TableCell><Input aria-label="Vehicle name" placeholder="Plate, such as AB 3101 KD" value={draft.name} autoFocus onChange={(e) => set({ name: e.target.value })} className="h-8" /></TableCell>
-        <TableCell><VehicleKindSelect label="Kind" value={draft.kind} onChange={(kind) => set({ kind })} className="h-8 w-32" /></TableCell>
-        <TableCell><Input aria-label="Capacity" inputMode="numeric" value={draft.capacity} onChange={(e) => set({ capacity: e.target.value })} className="h-8 w-20" /></TableCell>
+        <TableCell><Input aria-label={t.vehicleName} placeholder={t.namePlaceholder} value={draft.name} autoFocus onChange={(e) => set({ name: e.target.value })} className="h-8" /></TableCell>
+        <TableCell><VehicleKindSelect label={common.kind} value={draft.kind} onChange={(kind) => set({ kind })} className="h-8 w-32" /></TableCell>
+        <TableCell><Input aria-label={common.capacity} inputMode="numeric" value={draft.capacity} onChange={(e) => set({ capacity: e.target.value })} className="h-8 w-20" /></TableCell>
         <TableCell>
           <Select items={depotItems} value={draft.depotId} onValueChange={(v) => v && set({ depotId: v })}>
-            <SelectTrigger aria-label="Depot" size="sm" className="w-40">
+            <SelectTrigger aria-label={common.depot} size="sm" className="w-40">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -197,10 +203,10 @@ function VehicleEditRow({ vehicle, depots, drivers, onDone }: { vehicle: Vehicle
         <TableCell><DriverLinks drivers={drivers} /></TableCell>
         <TableCell>
           <span className="flex justify-end gap-1">
-            <Button size="icon-sm" aria-label="Save" disabled={pending} onClick={save}>
+            <Button size="icon-sm" aria-label={common.save} disabled={pending} onClick={save}>
               <Check aria-hidden="true" />
             </Button>
-            <Button variant="ghost" size="icon-sm" aria-label="Cancel" onClick={onDone}>
+            <Button variant="ghost" size="icon-sm" aria-label={common.cancel} onClick={onDone}>
               <X aria-hidden="true" />
             </Button>
           </span>

@@ -7,21 +7,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import {
-  businessProfiles,
-  businesses,
-  describeBusiness,
-  describeDepot,
-  describeFleet,
-  fleetSummary,
-  vehicleLabels,
-  type Business,
-  type SetupDraft,
-} from '@/features/assistant/api'
+import { businesses, describeBusiness, describeDepot, describeFleet, type Business, type SetupDraft } from '@/features/assistant/api'
 import { AskButton, Panel, StageActions, StageColumn, StageHeading } from '@/features/assistant/components/TodayParts'
 import { useAgentBusy } from '@/features/assistant/hooks/useAgentBusy'
 import { useAskAgent } from '@/features/assistant/hooks/useAskAgent'
+import { assistantMessages } from '@/features/assistant/messages'
 import { useAgentPanel } from '@/hooks/useAgentPanel'
+import { useMessages } from '@/hooks/useMessages'
 import { formatMinute, formatWindow, parseMinute } from '@/lib/time'
 
 type Editing = 'depot' | 'business' | 'fleet' | null
@@ -31,6 +23,8 @@ type Editing = 'depot' | 'business' | 'fleet' | null
  * change in a sentence, so the draft and the conversation stay the same thing.
  */
 export function DraftStage({ draft, questions }: { draft: SetupDraft; questions: string[] }) {
+  const messages = useMessages(assistantMessages)
+  const t = messages.draft
   const [editing, setEditing] = useState<Editing>(null)
   const panel = useAgentPanel()
   const place = draft.geocode && draft.geocode.status !== 'not_found' ? draft.geocode : null
@@ -40,39 +34,39 @@ export function DraftStage({ draft, questions }: { draft: SetupDraft; questions:
   }
   return (
     <StageColumn>
-      <StageHeading eyebrow="Drafted by the agent · review before saving" title="Here's your setup" />
-      <DraftCard icon={Warehouse} title="Depot" onEdit={() => setEditing(editing === 'depot' ? null : 'depot')}>
+      <StageHeading eyebrow={t.eyebrow} title={t.title} />
+      <DraftCard icon={Warehouse} title={t.depot} onEdit={() => setEditing(editing === 'depot' ? null : 'depot')}>
         {editing === 'depot' ? (
           <DepotForm address={draft.address ?? ''} onDone={() => setEditing(null)} />
         ) : (
           <>
-            <RouteMap label={place ? `Map of the depot at ${draft.address}` : 'Map with no depot yet'} depot={place?.location ?? null} className="h-36 rounded-lg" />
+            <RouteMap label={place ? t.depotMap(draft.address) : t.noDepotMap} depot={place?.location ?? null} className="h-36 rounded-lg" />
             <p className="mt-3 text-xs text-muted-foreground">
-              {place ? `${draft.address} · pin placed from your description` : draft.address ? `No place matches "${draft.address}" yet.` : 'Tell the agent where your drivers load.'}
+              {place ? t.placed(draft.address) : draft.address ? t.noPlace(draft.address) : t.whereLoad}
             </p>
           </>
         )}
       </DraftCard>
       <div className="grid gap-4 sm:grid-cols-2">
-        <DraftCard icon={UtensilsCrossed} title="Business" onEdit={() => setEditing(editing === 'business' ? null : 'business')}>
+        <DraftCard icon={UtensilsCrossed} title={t.business} onEdit={() => setEditing(editing === 'business' ? null : 'business')}>
           {editing === 'business' ? (
             <BusinessForm business={draft.business} onDone={() => setEditing(null)} />
           ) : (
             <>
-              <p className="text-sm text-foreground">{businessProfiles[draft.business].label}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{businessProfiles[draft.business].note}</p>
+              <p className="text-sm text-foreground">{messages.businesses[draft.business].label}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{messages.businesses[draft.business].note}</p>
             </>
           )}
         </DraftCard>
-        <DraftCard icon={Bike} title="Fleet" onEdit={() => setEditing(editing === 'fleet' ? null : 'fleet')}>
+        <DraftCard icon={Bike} title={t.fleet} onEdit={() => setEditing(editing === 'fleet' ? null : 'fleet')}>
           {editing === 'fleet' ? (
             <FleetForm draft={draft} onDone={() => setEditing(null)} />
           ) : (
             <>
-              <p className="text-sm text-foreground">{draft.drivers === null ? 'How many drivers?' : fleetSummary(draft)}</p>
+              <p className="text-sm text-foreground">{draft.drivers === null ? t.howManyDrivers : t.fleetSummary(draft.drivers, draft.vehicleKind, draft.capacity)}</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {formatWindow(draft.shift)}
-                {draft.break ? ` · ${draft.break.minutes} min break ${formatWindow(draft.break.window)}` : ' · no break'}
+                {draft.break ? t.withBreak(draft.break.minutes, formatWindow(draft.break.window)) : t.noBreak}
               </p>
             </>
           )}
@@ -90,24 +84,27 @@ export function DraftStage({ draft, questions }: { draft: SetupDraft; questions:
           </ul>
         </Panel>
       )}
-      <StageActions note="Nothing is saved until you continue.">
+      <StageActions note={t.nothingSaved}>
         <Button variant="outline" onClick={changeSomething}>
-          Change something
+          {t.changeSomething}
         </Button>
-        <AskButton say="Looks right, continue" disabled={questions.length > 0} />
+        <AskButton say="Looks right, continue" disabled={questions.length > 0}>
+          {t.looksRight}
+        </AskButton>
       </StageActions>
     </StageColumn>
   )
 }
 
 function DraftCard({ icon: Icon, title, onEdit, children }: { icon: typeof Bike; title: string; onEdit: () => void; children: ReactNode }) {
+  const t = useMessages(assistantMessages).draft
   return (
     <Panel>
       <div className="mb-3 flex items-center gap-2">
         <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
         <h3 className="text-sm font-[560]">{title}</h3>
-        <Button variant="ghost" size="xs" className="ml-auto text-muted-foreground" onClick={onEdit} aria-label={`Edit ${title.toLowerCase()}`}>
-          Edit
+        <Button variant="ghost" size="xs" className="ml-auto text-muted-foreground" onClick={onEdit} aria-label={t.editCard(title)}>
+          {t.edit}
         </Button>
       </div>
       {children}
@@ -117,13 +114,14 @@ function DraftCard({ icon: Icon, title, onEdit, children }: { icon: typeof Bike;
 
 /** Sends one edit to the agent as a sentence, then closes the form. */
 function EditForm({ sentence, onDone, children }: { sentence: () => string | null; onDone: () => void; children: ReactNode }) {
+  const t = useMessages(assistantMessages).draft
   const ask = useAskAgent()
   const busy = useAgentBusy()
   const [problem, setProblem] = useState<string | null>(null)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const text = sentence()
-    if (!text) return setProblem('Check the times: each must be HH:MM, and end after it starts.')
+    if (!text) return setProblem(t.badTimes)
     ask.mutate({ text }, { onSuccess: onDone })
   }
   return (
@@ -132,10 +130,10 @@ function EditForm({ sentence, onDone, children }: { sentence: () => string | nul
       {problem && <p className="text-xs text-[var(--danger-text)]">{problem}</p>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onDone}>
-          Cancel
+          {t.cancel}
         </Button>
         <Button type="submit" size="sm" disabled={busy}>
-          Tell the agent
+          {t.tellAgent}
         </Button>
       </div>
     </form>
@@ -143,11 +141,12 @@ function EditForm({ sentence, onDone, children }: { sentence: () => string | nul
 }
 
 function DepotForm({ address, onDone }: { address: string; onDone: () => void }) {
+  const t = useMessages(assistantMessages).draft
   const [value, setValue] = useState(address)
   return (
     <EditForm sentence={() => (value.trim() ? describeDepot(value) : null)} onDone={onDone}>
       <div className="grid gap-2">
-        <Label htmlFor="draft-address">Address</Label>
+        <Label htmlFor="draft-address">{t.address}</Label>
         <Input id="draft-address" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Jl. Layur VII No.12, Yogyakarta" />
       </div>
     </EditForm>
@@ -155,18 +154,21 @@ function DepotForm({ address, onDone }: { address: string; onDone: () => void })
 }
 
 function BusinessForm({ business, onDone }: { business: Business; onDone: () => void }) {
+  const messages = useMessages(assistantMessages)
   const [value, setValue] = useState(business)
   return (
     <EditForm sentence={() => describeBusiness(value)} onDone={onDone}>
       <div className="grid gap-2">
-        <Label htmlFor="draft-business">Kind of business</Label>
-        <Choice id="draft-business" value={value} onChange={setValue} options={businesses.map((b) => ({ value: b, label: businessProfiles[b].label }))} />
+        <Label htmlFor="draft-business">{messages.draft.kindOfBusiness}</Label>
+        <Choice id="draft-business" value={value} onChange={setValue} options={businesses.map((b) => ({ value: b, label: messages.businesses[b].label }))} />
       </div>
     </EditForm>
   )
 }
 
 function FleetForm({ draft, onDone }: { draft: SetupDraft; onDone: () => void }) {
+  const messages = useMessages(assistantMessages)
+  const t = messages.draft
   const [drivers, setDrivers] = useState(String(draft.drivers ?? ''))
   const [kind, setKind] = useState<VehicleKind>(draft.vehicleKind)
   const [capacity, setCapacity] = useState(String(draft.capacity))
@@ -198,17 +200,17 @@ function FleetForm({ draft, onDone }: { draft: SetupDraft; onDone: () => void })
   return (
     <EditForm sentence={sentence} onDone={onDone}>
       <div className="grid grid-cols-2 gap-3">
-        {field('draft-drivers', 'Drivers', drivers, setDrivers, 'number')}
+        {field('draft-drivers', t.drivers, drivers, setDrivers, 'number')}
         <div className="grid gap-1.5">
-          <Label htmlFor="draft-kind">Vehicle</Label>
-          <Choice id="draft-kind" value={kind} onChange={setKind} options={vehicleKinds.map((k) => ({ value: k, label: vehicleLabels[k].one }))} />
+          <Label htmlFor="draft-kind">{t.vehicle}</Label>
+          <Choice id="draft-kind" value={kind} onChange={setKind} options={vehicleKinds.map((k) => ({ value: k, label: messages.vehicles[k].one }))} />
         </div>
-        {field('draft-capacity', 'Boxes each', capacity, setCapacity, 'number')}
-        {field('draft-break', 'Break minutes (0 for none)', breakMinutes, setBreakMinutes, 'number')}
-        {field('draft-start', 'Shift starts', start, setStart, 'time')}
-        {field('draft-end', 'Shift ends', end, setEnd, 'time')}
-        {Number(breakMinutes) > 0 && field('draft-break-from', 'Break from', breakFrom, setBreakFrom, 'time')}
-        {Number(breakMinutes) > 0 && field('draft-break-to', 'Break until', breakTo, setBreakTo, 'time')}
+        {field('draft-capacity', t.boxesEach, capacity, setCapacity, 'number')}
+        {field('draft-break', t.breakMinutes, breakMinutes, setBreakMinutes, 'number')}
+        {field('draft-start', t.shiftStarts, start, setStart, 'time')}
+        {field('draft-end', t.shiftEnds, end, setEnd, 'time')}
+        {Number(breakMinutes) > 0 && field('draft-break-from', t.breakFrom, breakFrom, setBreakFrom, 'time')}
+        {Number(breakMinutes) > 0 && field('draft-break-to', t.breakUntil, breakTo, setBreakTo, 'time')}
       </div>
     </EditForm>
   )

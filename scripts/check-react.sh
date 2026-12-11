@@ -64,6 +64,13 @@ $bad"
   bad=$(grep -E "^$app/src/(components|hooks|lib|api)/[^:]*:[0-9]+: imports $app/src/(features|app)(/|$)" <<<"$imp")
   [[ -z "$bad" ]] || err "shared code in components/, hooks/, lib/, or api/ imports from features/ or app/. Pass the value in as a prop or argument, or move the file into the feature that uses it:
 $bad"
+
+  # 7. Every app speaks English and Indonesian, so JSX never holds copy itself: text and copy attributes come from a
+  #    messages table. Brand names, channel names, and sample addresses read the same in both languages.
+  bad=$(grep -rnE ">[^<>{}=]*[A-Za-z]{3,}[^<>{}=]*<|(aria-label|title|placeholder|label|alt)=\"[A-Za-z][^\"]*\"" "$app/src" --include='*.tsx' |
+    grep -vE "^$app/src/components/ui/" | grep -vE ">(Next Router|SMS|WhatsApp)<|placeholder=\"Jl\. ")
+  [[ -z "$bad" ]] || err "copy written in JSX. Put it in the folder's messages table for both English and Indonesian, as .agents/react.md says:
+$bad"
 done
 
 [[ $fail -eq 0 ]] && echo "react checks passed"

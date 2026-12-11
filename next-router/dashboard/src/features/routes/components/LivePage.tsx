@@ -15,12 +15,15 @@ import { ClockControls } from '@/features/routes/components/ClockControls'
 import { DriverStops } from '@/features/routes/components/DriverStops'
 import { MoveStopsPanel, type LiveRoute } from '@/features/routes/components/MoveStopsPanel'
 import { NoPlan } from '@/features/routes/components/RoutesPage'
+import { routesMessages } from '@/features/routes/messages'
 import { LATE_MINUTES, liveLocation, stopsMissingWindow } from '@/features/routes/plan'
 import { useCurrentPlan } from '@/hooks/useCurrentPlan'
 import { useDayClock } from '@/hooks/useDayClock'
 import { useDepots } from '@/hooks/useDepots'
 import { useDrivers } from '@/hooks/useDrivers'
 import { useIncidents } from '@/hooks/useIncidents'
+import { useLocale } from '@/hooks/useLocale'
+import { useMessages } from '@/hooks/useMessages'
 import { useOrders } from '@/hooks/useOrders'
 import { useSimulatedMinute } from '@/hooks/useSimulatedMinute'
 import { useStartDay } from '@/hooks/useStartDay'
@@ -29,16 +32,17 @@ import { formatDay, formatMinute } from '@/lib/time'
 
 /** The running day: a simulated clock, each driver's progress, the late alert, and handing stops over. */
 export function LivePage() {
+  const t = useMessages(routesMessages).live
   const { data: view, isPending, error } = useCurrentPlan()
   if (isPending) return null
   if (error) return <ErrorNotice error={error} className="m-6" />
   if (!view) return <NoPlan />
   if (view.plan.status === 'draft')
     return (
-      <EmptyState icon={Send} title="Send the routes first">
-        <p className="mt-2 max-w-[440px] text-balance text-muted-foreground">Drivers need their routes before the day can start.</p>
+      <EmptyState icon={Send} title={t.sendFirst}>
+        <p className="mt-2 max-w-[440px] text-balance text-muted-foreground">{t.sendFirstBody}</p>
         <Button className="mt-6" nativeButton={false} render={<Link to="/routes" />}>
-          Review routes
+          {t.reviewRoutes}
         </Button>
       </EmptyState>
     )
@@ -48,14 +52,16 @@ export function LivePage() {
 
 function ReadyToStart({ view }: { view: PlanView }) {
   const startDay = useStartDay()
+  const { locale } = useLocale()
+  const m = useMessages(routesMessages)
   return (
-    <EmptyState icon={Play} title="Routes are with the drivers">
+    <EmptyState icon={Play} title={m.live.withDrivers}>
       <p className="mt-2 max-w-[440px] text-balance text-muted-foreground">
-        {`Start the day for ${formatDay(view.plan.day)} to follow each driver on a simulated clock.`}
+        {m.live.readyBody(formatDay(view.plan.day, locale))}
       </p>
       <Button className="mt-6" disabled={startDay.isPending} onClick={() => startDay.mutate(view.plan.id, { onError: (e) => toast.error(e.message) })}>
         <Play aria-hidden="true" />
-        Start the day
+        {m.common.startTheDay}
       </Button>
     </EmptyState>
   )
@@ -71,11 +77,14 @@ function LiveDay({ view }: { view: PlanView }) {
   const { data: drivers = [] } = useDrivers()
   const { data: depots } = useDepots()
   const [panel, setPanel] = useState<Panel>(null)
+  const { locale } = useLocale()
+  const m = useMessages(routesMessages)
+  const t = m.live
   if (!clock || minute === null) return null
   const depot = depots?.find((d) => d.id === view.plan.depotId)
   const byId = new Map<OrderId, Order>(orders.map((o) => [o.id, o]))
   const driverOf = (id: DriverId) => drivers.find((d) => d.id === id)
-  const nameOf = (id: DriverId) => driverOf(id)?.name.split(' ')[0] ?? 'Driver'
+  const nameOf = (id: DriverId) => driverOf(id)?.name.split(' ')[0] ?? m.common.driver
   const live: LiveRoute[] = view.routes.map((route) => ({ route, progress: routeProgress(route, incidents, minute) }))
   const done = live.reduce((n, l) => n + l.progress.done, 0)
   const total = live.reduce((n, l) => n + l.progress.total, 0)
@@ -91,18 +100,18 @@ function LiveDay({ view }: { view: PlanView }) {
   return (
     <section className="flex flex-1 flex-col">
       <HeaderSlot slot="title">
-        <span className="truncate font-[560] max-sm:hidden">{formatDay(view.plan.day)}</span>
+        <span className="truncate font-[560] max-sm:hidden">{formatDay(view.plan.day, locale)}</span>
         <Badge variant="secondary" className="border-border">
           <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: clock.kind === 'running' ? 'var(--success)' : 'var(--text-4)' }} />
-          {`Live · ${formatMinute(minute)}`}
+          {t.badge(formatMinute(minute))}
         </Badge>
       </HeaderSlot>
       <HeaderSlot slot="actions">
-        <span className="text-sm whitespace-nowrap text-muted-foreground max-md:hidden">{`${done} of ${total} delivered`}</span>
+        <span className="text-sm whitespace-nowrap text-muted-foreground max-md:hidden">{t.delivered(done, total)}</span>
       </HeaderSlot>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2 lg:px-6">
         <ClockControls clock={clock} minute={minute} from={from} to={to} />
-        <span className="text-sm text-muted-foreground md:hidden">{`${done} of ${total} delivered`}</span>
+        <span className="text-sm text-muted-foreground md:hidden">{t.delivered(done, total)}</span>
       </div>
       <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
         <div className="flex flex-col border-b lg:w-[380px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-b-0">
@@ -110,26 +119,26 @@ function LiveDay({ view }: { view: PlanView }) {
             <div role="alert" className="grid gap-2 border-b px-4 py-3 lg:px-6" style={{ background: 'color-mix(in srgb, var(--warning) 10%, transparent)' }}>
               <p className="flex items-center gap-2 text-sm font-[560]">
                 <Clock aria-hidden="true" className="size-4 text-[var(--warning)]" />
-                {`${nameOf(late.route.driverId)} is ${late.progress.delayMinutes} min behind`}
+                {t.behind(nameOf(late.route.driverId), late.progress.delayMinutes)}
               </p>
               <p className="text-xs text-[var(--text-2)]">
                 {lateMissing
-                  ? `${lateMissing} of the next stops will miss their window at this pace.`
-                  : 'The next stops still make their windows, but the day ends later.'}
+                  ? t.missWindow(lateMissing)
+                  : t.stillMake}
               </p>
               <div className="flex gap-2">
                 <Button size="sm" onClick={() => setPanel({ kind: 'move', driverId: late.route.driverId })}>
-                  Move stops
+                  {m.common.moveStops}
                 </Button>
                 {lateDriver?.phone && (
                   <Button variant="outline" size="sm" nativeButton={false} render={<a href={`tel:${lateDriver.phone.replaceAll(' ', '')}`} />}>
-                    {`Call ${nameOf(late.route.driverId)}`}
+                    {t.call(nameOf(late.route.driverId))}
                   </Button>
                 )}
               </div>
             </div>
           )}
-          <ul aria-label="Drivers">
+          <ul aria-label={t.drivers}>
             {live.map((l) => {
               const id = l.route.driverId
               const active = panel?.driverId === id
@@ -146,7 +155,7 @@ function LiveDay({ view }: { view: PlanView }) {
                       <RouteDot color={l.route.color} />
                       <span className="flex-1 font-[560]">{nameOf(id)}</span>
                       <span className={`text-xs font-[560] ${delay >= LATE_MINUTES ? 'text-[var(--warning)]' : 'text-[var(--success)]'}`}>
-                        {delay ? `+${delay} min` : 'on time'}
+                        {delay ? t.delay(delay) : t.onTime}
                       </span>
                     </span>
                     <span className="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -156,7 +165,7 @@ function LiveDay({ view }: { view: PlanView }) {
                       />
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {`${l.progress.done} of ${l.progress.total} · ${activityText(l.progress.activity, minute, byId)}`}
+                      {t.progress(l.progress.done, l.progress.total, activityText(l.progress.activity, minute, byId, t))}
                     </span>
                   </button>
                 </li>
@@ -192,7 +201,7 @@ function LiveDay({ view }: { view: PlanView }) {
             depot && (
               <RouteMap
                 className="min-h-[360px] flex-1"
-                label={`Map of ${live.length} drivers on the road and the stops they have left`}
+                label={t.mapLabel(live.length)}
                 depot={depot.location}
                 stops={live.flatMap((l) =>
                   l.progress.stops.flatMap((s) => {
@@ -217,24 +226,24 @@ function LiveDay({ view }: { view: PlanView }) {
   )
 }
 
-function activityText(a: DriverActivity, minute: number, orders: ReadonlyMap<OrderId, Order>): string {
-  const name = (id: OrderId) => orders.get(id)?.customer ?? 'the next stop'
+function activityText(a: DriverActivity, minute: number, orders: ReadonlyMap<OrderId, Order>, t: (typeof routesMessages)['en']['live']): string {
+  const name = (id: OrderId) => orders.get(id)?.customer ?? t.nextStop
   switch (a.kind) {
     case 'not_started':
-      return 'not started'
+      return t.activity.notStarted
     case 'loading':
-      return 'loading at the depot'
+      return t.activity.loading
     case 'driving':
-      return `driving to ${name(a.to)}`
+      return t.activity.driving(name(a.to))
     case 'at_stop':
-      return `at ${name(a.orderId)}`
+      return t.activity.atStop(name(a.orderId))
     case 'held_up':
-      return `stuck at ${a.place} for ${Math.max(0, Math.round(minute - a.sinceMinute))} min`
+      return t.activity.heldUp(a.place, Math.max(0, Math.round(minute - a.sinceMinute)))
     case 'on_break':
-      return 'on a break'
+      return t.activity.onBreak
     case 'returning':
-      return 'back to the depot'
+      return t.activity.returning
     case 'finished':
-      return 'done for the day'
+      return t.activity.finished
   }
 }

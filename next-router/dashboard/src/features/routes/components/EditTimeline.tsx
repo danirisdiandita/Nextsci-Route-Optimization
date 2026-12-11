@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { DriverId, Minute, OrderId, Route, RouteColor } from '@/api/types'
 import { RouteDot } from '@/components/RouteDot'
+import { routesMessages } from '@/features/routes/messages'
 import { stopBlocks } from '@/features/routes/plan'
+import { useMessages } from '@/hooks/useMessages'
 import { routeColorVar } from '@/lib/route'
 import { formatMinute } from '@/lib/time'
 
@@ -35,6 +37,7 @@ const keyMoves: Record<string, KeyMove> = { ArrowUp: 'up', ArrowDown: 'down', Ar
  * leaving the stop before it to leaving this one, so even a 4 minute stop is wide enough to grab.
  */
 export function EditTimeline({ rows, from, to, now, labelOf, ghostIds, selectedId, onSelect, onDrop, onKeyMove }: Props) {
+  const t = useMessages(routesMessages).editTimeline
   const start = Math.floor(from / 60) * 60
   const end = Math.ceil(to / 60) * 60
   const pct = (m: Minute) => `${((m - start) / (end - start)) * 100}%`
@@ -106,25 +109,25 @@ export function EditTimeline({ rows, from, to, now, labelOf, ghostIds, selectedI
                   <span className={`shrink-0 text-xs font-[560] tabular-nums ${row.note.tone === 'up' ? 'text-brand' : 'text-[var(--success)]'}`}>{row.note.text}</span>
                 )}
               </div>
-              <div data-lane={row.driverId} role="group" aria-label={`${row.label}'s stops`} className={`relative h-11 border-t ${target ? 'bg-brand-soft' : ''}`}>
+              <div data-lane={row.driverId} role="group" aria-label={t.rowStops(row.label)} className={`relative h-11 border-t ${target ? 'bg-brand-soft' : ''}`}>
                 {hours.map((h) => (
                   <span key={h} aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-px" style={{ left: pct(h), background: 'color-mix(in srgb, var(--text) 5%, transparent)' }} />
                 ))}
                 {row.route?.break && (
                   <span
-                    title={`Break · ${formatMinute(row.route.break.start)}–${formatMinute(row.route.break.end)}`}
+                    title={t.breakTitle(`${formatMinute(row.route.break.start)}–${formatMinute(row.route.break.end)}`)}
                     className="absolute top-2 bottom-2 rounded-[3px]"
                     style={{ left: pct(row.route.break.start), width: `calc(${pct(row.route.break.end)} - ${pct(row.route.break.start)} - 2px)`, background: 'color-mix(in srgb, var(--text) 10%, transparent)' }}
                   />
                 )}
                 {row.route?.trips.slice(0, -1).map((trip, i) => (
-                  <span key={i} title={`Reload at depot · ${formatMinute(trip.return)}`} className="absolute top-1.5 bottom-1.5 w-[3px] rounded-full" style={{ left: pct(trip.return), background: 'var(--text)' }} />
+                  <span key={i} title={t.reloadTitle(formatMinute(trip.return))} className="absolute top-1.5 bottom-1.5 w-[3px] rounded-full" style={{ left: pct(trip.return), background: 'var(--text)' }} />
                 ))}
                 {blocks.map((b) => {
                   const ghost = ghostIds.has(b.orderId)
                   const selected = b.orderId === selectedId
                   const lifted = drag?.orderId === b.orderId
-                  const label = `${labelOf(b.orderId)} · ${formatMinute(b.eta)}–${formatMinute(b.etd)}${b.late ? ' · late' : ''}${b.failed ? ' · failed' : ''}`
+                  const label = `${labelOf(b.orderId)} · ${formatMinute(b.eta)}–${formatMinute(b.etd)}${b.late ? t.late : ''}${b.failed ? t.failed : ''}`
                   return (
                     <button
                       key={b.orderId}

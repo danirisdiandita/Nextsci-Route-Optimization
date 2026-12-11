@@ -82,6 +82,6 @@ test('an impact reads per driver, then totals', () => {
     unassignedDelta: 0,
   }
   const names: Record<string, string> = { driver_a: 'Budi', driver_b: 'Sari' }
-  assert.equal(impactLine(impact, (id) => names[id]), 'Budi +9 min · Sari −6 min · +3 km total · all time windows still met')
-  assert.match(impactLine({ ...impact, windowsHeld: false, lateStops: 2, unassignedDelta: 1 }, (id) => names[id]), /2 stops late · 1 stop no longer fits$/)
+  assert.equal(impactLine(impact, (id) => names[id], 'en'), 'Budi +9 min · Sari −6 min · +3 km total · all time windows still met')
+  assert.match(impactLine({ ...impact, windowsHeld: false, lateStops: 2, unassignedDelta: 1 }, (id) => names[id], 'en'), /2 stops late · 1 stop no longer fits$/)
 })

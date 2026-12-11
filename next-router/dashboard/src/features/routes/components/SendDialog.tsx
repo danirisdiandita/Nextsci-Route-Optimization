@@ -8,7 +8,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { routesMessages } from '@/features/routes/messages'
 import { useDrivers } from '@/hooks/useDrivers'
+import { useMessages } from '@/hooks/useMessages'
 import { useSendPlan } from '@/hooks/useSendPlan'
 import { stopCount } from '@/lib/route'
 
@@ -19,6 +21,8 @@ const channelName: Record<LinkChannel, string> = { sms: 'SMS', whatsapp: 'WhatsA
 export function SendDialog({ view, open, onOpenChange }: { view: PlanView; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { data: drivers = [] } = useDrivers()
   const send = useSendPlan()
+  const m = useMessages(routesMessages)
+  const t = m.sendDialog
   const [linkChannel, setLinkChannel] = useState<LinkChannel>('sms')
   const [notifyCustomers, setNotifyCustomers] = useState(view.plan.notify.customers)
   const [notifyOnChange, setNotifyOnChange] = useState(view.plan.notify.onChange)
@@ -30,9 +34,9 @@ export function SendDialog({ view, open, onOpenChange }: { view: PlanView; open:
       {
         onSuccess: ({ dispatches, unreachable }) => {
           onOpenChange(false)
-          toast.success(`Sent ${dispatches.length} ${dispatches.length === 1 ? 'route' : 'routes'}`)
-          const names = unreachable.map((id) => drivers.find((d) => d.id === id)?.name ?? 'A driver')
-          if (names.length) toast.warning(`${names.join(', ')} got no route: add a phone number, then send again.`)
+          toast.success(t.sent(dispatches.length))
+          const names = unreachable.map((id) => drivers.find((d) => d.id === id)?.name ?? t.aDriver)
+          if (names.length) toast.warning(t.unreachable(names.join(', ')))
         },
       },
     )
@@ -40,18 +44,18 @@ export function SendDialog({ view, open, onOpenChange }: { view: PlanView; open:
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-4 sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle>{`Send routes to ${view.routes.length} drivers`}</DialogTitle>
+          <DialogTitle>{t.title(view.routes.length)}</DialogTitle>
           <DialogDescription>
-            Each driver gets today's stops in order. Drivers without the app get a link that opens the route in their browser.
+            {t.description}
           </DialogDescription>
         </DialogHeader>
         <div className="max-h-[280px] overflow-y-auto rounded-lg border">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-inset text-left text-xs text-muted-foreground">
               <tr>
-                <th className="px-3 py-2 font-medium">Driver</th>
-                <th className="px-3 py-2 font-medium">Stops</th>
-                <th className="px-3 py-2 font-medium">Sent by</th>
+                <th className="px-3 py-2 font-medium">{m.common.driver}</th>
+                <th className="px-3 py-2 font-medium">{m.common.stops}</th>
+                <th className="px-3 py-2 font-medium">{t.sentBy}</th>
               </tr>
             </thead>
             <tbody>
@@ -60,7 +64,7 @@ export function SendDialog({ view, open, onOpenChange }: { view: PlanView; open:
                   <td className="px-3 py-2">
                     <span className="flex items-center gap-2 font-[560]">
                       <RouteDot color={route.color} />
-                      {driver?.name.split(' ')[0] ?? 'Driver'}
+                      {driver?.name.split(' ')[0] ?? m.common.driver}
                     </span>
                   </td>
                   <td className="px-3 py-2 tabular-nums">{stopCount(route)}</td>
@@ -72,7 +76,7 @@ export function SendDialog({ view, open, onOpenChange }: { view: PlanView; open:
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <span id="link-channel" className="text-sm">
-            Send links by
+            {t.sendLinksBy}
           </span>
           <ToggleGroup
             aria-labelledby="link-channel"
@@ -88,23 +92,23 @@ export function SendDialog({ view, open, onOpenChange }: { view: PlanView; open:
         <div className="grid gap-2">
           <Label className="font-normal">
             <Checkbox checked={notifyCustomers} onCheckedChange={setNotifyCustomers} />
-            Text customers their delivery window
+            {t.notifyCustomers}
           </Label>
           <Label className="font-normal">
             <Checkbox checked={notifyOnChange} onCheckedChange={setNotifyOnChange} />
-            Tell drivers again if I change their route later
+            {t.notifyOnChange}
           </Label>
         </div>
         {send.error && <p className="text-sm text-[var(--danger-text)]">{send.error.message}</p>}
         <DialogFooter className="items-center sm:justify-between">
-          <p className="text-xs text-muted-foreground">You can still edit routes after sending.</p>
+          <p className="text-xs text-muted-foreground">{t.canEditAfter}</p>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {m.common.cancel}
             </Button>
             <Button disabled={send.isPending || reachable === 0} onClick={submit}>
               <Send aria-hidden="true" />
-              {`Send ${reachable} ${reachable === 1 ? 'route' : 'routes'}`}
+              {t.send(reachable)}
             </Button>
           </div>
         </DialogFooter>
@@ -114,24 +118,25 @@ export function SendDialog({ view, open, onOpenChange }: { view: PlanView; open:
 }
 
 function Channel({ driver, linkChannel }: { driver: Driver; linkChannel: LinkChannel }) {
+  const t = useMessages(routesMessages).sendDialog
   if (driver.hasApp)
     return (
       <span className="flex items-center gap-1.5 text-[var(--text-2)]">
         <Smartphone aria-hidden="true" className="size-3.5 text-[var(--success)]" />
-        Next Router app
+        {t.app}
       </span>
     )
   if (driver.phone)
     return (
       <span className="flex items-center gap-1.5 text-[var(--text-2)]">
         <MessageSquare aria-hidden="true" className="size-3.5" />
-        {`Link by ${channelName[linkChannel]} · ${driver.phone}`}
+        {t.linkBy(channelName[linkChannel], driver.phone)}
       </span>
     )
   return (
     <span className="flex items-center gap-1.5 text-[var(--danger-text)]">
       <CircleAlert aria-hidden="true" className="size-3.5" />
-      No phone number, cannot send
+      {t.noPhone}
     </span>
   )
 }

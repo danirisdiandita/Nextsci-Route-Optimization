@@ -2,7 +2,9 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { ChevronsUpDown, DatabaseBackup, Eraser, LogOut } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { shellMessages } from '@/app/shell/messages'
 import { sections, type Section } from '@/app/shell/sections'
+import { LanguageToggle } from '@/components/LanguageToggle'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import {
   DropdownMenu,
@@ -28,6 +30,7 @@ import {
 import type { User } from '@/features/auth/api'
 import { useSignOut } from '@/features/auth/hooks/useSignOut'
 import { useClearWorkspace } from '@/hooks/useClearWorkspace'
+import { useMessages } from '@/hooks/useMessages'
 import { useResetDemo } from '@/hooks/useResetDemo'
 
 // Text beside an icon fades while the sidebar narrows to its icon rail, so it never shows half clipped.
@@ -39,6 +42,7 @@ type Props = { user: User; active: Section | undefined }
 // so nothing moves sideways when the sidebar collapses.
 export function AppSidebar({ user, active }: Props) {
   const { setOpenMobile } = useSidebar()
+  const t = useMessages(shellMessages)
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-14 justify-center border-b border-sidebar-border">
@@ -54,7 +58,7 @@ export function AppSidebar({ user, active }: Props) {
               <SidebarMenuItem key={section.path}>
                 <SidebarMenuButton
                   isActive={section === active}
-                  tooltip={section.label}
+                  tooltip={t.sections[section.path]}
                   // The link sets aria-current itself. Exact matching keeps it on the same item as isActive,
                   // so a not-found path under /routes marks nothing current.
                   render={<Link to={section.path} activeOptions={{ exact: true, includeSearch: false }} />}
@@ -64,7 +68,7 @@ export function AppSidebar({ user, active }: Props) {
                     aria-hidden="true"
                     className="text-muted-foreground group-hover/menu-button:text-foreground group-data-active/menu-button:text-foreground"
                   />
-                  <span className={fade}>{section.label}</span>
+                  <span className={fade}>{t.sections[section.path]}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
@@ -81,7 +85,8 @@ export function AppSidebar({ user, active }: Props) {
 
 function UserMenu({ user }: { user: User }) {
   const signOut = useSignOut()
-  const [confirm, setConfirm] = useState<keyof typeof demoChoices | null>(null)
+  const t = useMessages(shellMessages)
+  const [confirm, setConfirm] = useState<DemoChoice | null>(null)
   const { isMobile, state } = useSidebar()
   const collapsed = state === 'collapsed' && !isMobile
   return (
@@ -105,25 +110,31 @@ function UserMenu({ user }: { user: User }) {
             className="min-w-56"
           >
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Signed in as</DropdownMenuLabel>
+              <DropdownMenuLabel>{t.signedInAs}</DropdownMenuLabel>
               <p className="truncate px-1.5 pb-1.5 text-sm text-foreground">{user.email}</p>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
+            {/* The header hides its language switch on phones, so the menu offers it there too. */}
+            <DropdownMenuGroup className="sm:hidden">
+              <DropdownMenuLabel>{t.language}</DropdownMenuLabel>
+              <LanguageToggle className="px-1.5 pb-1.5" />
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator className="sm:hidden" />
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Demo data</DropdownMenuLabel>
+              <DropdownMenuLabel>{t.demoData}</DropdownMenuLabel>
               <DropdownMenuItem onClick={() => setConfirm('sample')}>
                 <DatabaseBackup aria-hidden="true" />
-                Reset demo data
+                {t.resetDemo}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setConfirm('empty')}>
                 <Eraser aria-hidden="true" />
-                Start empty
+                {t.startEmpty}
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={signOut}>
               <LogOut aria-hidden="true" />
-              Sign out
+              {t.signOut}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -133,28 +144,15 @@ function UserMenu({ user }: { user: User }) {
   )
 }
 
-const demoChoices = {
-  sample: {
-    title: 'Reset demo data?',
-    description: 'This replaces everything in this browser with the sample kitchen in Yogyakarta: one depot, ten drivers, 180 stops, and a draft plan for today.',
-    confirmLabel: 'Reset demo data',
-    done: 'Sample data loaded',
-  },
-  empty: {
-    title: 'Start with an empty workspace?',
-    description: 'This deletes every depot, driver, stop, and plan in this browser, so setup starts from the first step.',
-    confirmLabel: 'Delete everything',
-    done: 'Workspace emptied',
-  },
-} as const
+type DemoChoice = 'sample' | 'empty'
 
 /** Asks before the demo data is replaced, then opens the screen the workspace now starts on. */
-function DemoDataDialog({ choice, onClose }: { choice: keyof typeof demoChoices | null; onClose: () => void }) {
+function DemoDataDialog({ choice, onClose }: { choice: DemoChoice | null; onClose: () => void }) {
   const reset = useResetDemo()
   const clear = useClearWorkspace()
   const navigate = useNavigate()
   const mutation = choice === 'empty' ? clear : reset
-  const copy = demoChoices[choice ?? 'sample']
+  const copy = useMessages(shellMessages).demoChoices[choice ?? 'sample']
   const confirm = () =>
     mutation.mutate(undefined, {
       onSuccess: () => {

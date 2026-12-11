@@ -13,15 +13,16 @@ import { AddressFix } from '@/features/stops/components/AddressFix'
 import { PinMap } from '@/features/stops/components/PinMap'
 import { CapacityBanner } from '@/features/stops/components/CapacityBanner'
 import { useDeleteOrders } from '@/features/stops/hooks/useDeleteOrders'
-import { countByStatus, stopStatusLabel, stopStatusOf, stopStatuses, type StopStatus } from '@/features/stops/stopList'
+import { stopsMessages } from '@/features/stops/messages'
+import { countByStatus, stopStatusOf, stopStatuses, type StopStatus } from '@/features/stops/stopList'
 import { useDepots } from '@/hooks/useDepots'
+import { useMessages } from '@/hooks/useMessages'
 import { useOrders } from '@/hooks/useOrders'
 
 type Tab = StopStatus | 'all'
-const tabLabel: Record<Tab, string> = { all: 'All', ...stopStatusLabel }
 const dotClass: Record<StopStatus, string> = { ready: 'bg-brand', check: 'bg-[var(--warning)]', not_found: 'bg-[var(--danger)]' }
 
-const reasonOf = (o: Order) => (o.geocode.status === 'check' ? o.geocode.reason : o.geocode.status === 'not_found' ? 'not found, skip or fix' : null)
+const reasonOf = (o: Order, notFound: string) => (o.geocode.status === 'check' ? o.geocode.reason : o.geocode.status === 'not_found' ? notFound : null)
 
 /** Step 3 of the import: check the load against the fleet and fix each address the map could not place for sure. */
 export function ImportReviewPage() {
@@ -33,16 +34,19 @@ export function ImportReviewPage() {
   const [selectedId, setSelectedId] = useState<OrderId | null>(null)
   const [pinFor, setPinFor] = useState<OrderId | null>(null)
   const [confirmSkip, setConfirmSkip] = useState(false)
+  const m = useMessages(stopsMessages)
+  const t = m.review
+  const tabLabel: Record<Tab, string> = { all: t.all, ...m.status }
 
   if (!orders) {
     return <section className="p-6">{error ? <ErrorNotice error={error} /> : <Skeleton className="h-64" />}</section>
   }
   if (!orders.length) {
     return (
-      <EmptyState icon={MapPinned} title="No stops to review">
-        <p className="mt-2 max-w-sm text-sm text-muted-foreground">Import a spreadsheet of stops first. This screen then shows the addresses to check.</p>
+      <EmptyState icon={MapPinned} title={t.emptyTitle}>
+        <p className="mt-2 max-w-sm text-sm text-muted-foreground">{t.emptyBody}</p>
         <Button className="mt-6" nativeButton={false} render={<Link to="/stops/import" />}>
-          Import stops
+          {m.importStops}
         </Button>
       </EmptyState>
     )
@@ -68,12 +72,12 @@ export function ImportReviewPage() {
   return (
     <div className="flex min-h-0 flex-1 max-lg:flex-col">
       <HeaderSlot slot="actions">
-        <Button size="sm" onClick={save} disabled={placed === 0}>{`Save ${placed} stops`}</Button>
+        <Button size="sm" onClick={save} disabled={placed === 0}>{t.save(placed)}</Button>
       </HeaderSlot>
       <section className="flex min-h-0 flex-col gap-3 overflow-y-auto p-4 lg:w-[480px] lg:shrink-0 lg:border-r">
         <CapacityBanner orders={orders} />
         <ErrorNotice error={skip.error} />
-        <div role="group" aria-label="Show stops" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t.showStops} className="flex flex-wrap gap-2">
           {(['all', ...stopStatuses] as const).map((t) => (
             <Button
               key={t}
@@ -91,10 +95,10 @@ export function ImportReviewPage() {
         </div>
         {shown.length === 0 ? (
           <p className="rounded-lg border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
-            {activeTab === 'ready' ? 'No stop is on the map yet.' : `No stops left under ${tabLabel[activeTab]}.`}
+            {activeTab === 'ready' ? t.noneOnMap : t.noneLeft(tabLabel[activeTab])}
           </p>
         ) : (
-          <ul aria-label="Stops" className="overflow-hidden rounded-lg border bg-card">
+          <ul aria-label={t.stops} className="overflow-hidden rounded-lg border bg-card">
             {shown.map((o) => {
               const status = stopStatusOf(o.geocode)
               const open = o.id === selected?.id
@@ -105,7 +109,7 @@ export function ImportReviewPage() {
                     <span className="shrink-0 font-[560]">{o.customer}</span>
                     <span className="truncate text-xs text-muted-foreground">
                       {o.addressRaw}
-                      {reasonOf(o) && ` · ${reasonOf(o)}`}
+                      {reasonOf(o, t.notFoundReason) && ` · ${reasonOf(o, t.notFoundReason)}`}
                     </span>
                   </button>
                   {open && (
@@ -130,9 +134,9 @@ export function ImportReviewPage() {
       <ConfirmDialog
         open={confirmSkip}
         onOpenChange={setConfirmSkip}
-        title={`Skip ${unplaced.length === 1 ? '1 stop' : `${unplaced.length} stops`} without a location?`}
-        description={`${unplaced.map((o) => o.customer).join(', ')} could not be placed on the map, so no route can reach ${unplaced.length === 1 ? 'it' : 'them'}. Skipping deletes ${unplaced.length === 1 ? 'it' : 'them'}. Cancel to fix the address instead.`}
-        confirmLabel={`Skip and save ${placed} stops`}
+        title={t.skipTitle(unplaced.length)}
+        description={t.skipBody(unplaced.map((o) => o.customer).join(', '), unplaced.length)}
+        confirmLabel={t.skipConfirm(placed)}
         destructive
         pending={skip.isPending}
         onConfirm={() => skip.mutate(unplaced.map((o) => o.id), { onSuccess: () => void goPlan() })}

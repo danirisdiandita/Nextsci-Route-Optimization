@@ -49,6 +49,7 @@ const sidebar = () => js(`(() => {
   return s && { state: s.dataset.state, width: Math.round(box.width), routesLabelVisible: !!label?.checkVisibility({ opacityProperty: true }) }
 })()`)
 const heading = () => js('document.querySelector("main h1")?.textContent')
+const firstHeading = () => js('document.querySelector("h1, h2")?.textContent')
 // The path and query string the address bar shows, such as /sign-in?redirect=%2Fdrivers.
 const url = () => js('location.pathname + location.search')
 const atUrl = (path) => until(`location.pathname + location.search === ${JSON.stringify(path)}`)
@@ -67,12 +68,12 @@ if (process.env.COLOR_SCHEME) await send('Emulation.setEmulatedMedia', { feature
 await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false })
 await go(base)
 await js(`localStorage.clear(); document.cookie = 'sidebar_state=; path=/; max-age=0'`); await go(base)
-check('opens on sign-in, no landing page', (await text()).startsWith('Sign in to Next Router'), await text())
+check('opens on sign-in, no landing page', (await firstHeading()) === 'Sign in to Next Router', await firstHeading())
 check('the sign-in page has its own document title', (await js('document.title')) === 'Sign in · Next Router', await js('document.title'))
 await shot('dash-signin')
 
 await go(`${base}drivers`)
-check('signed-out visit to /drivers goes to sign-in and keeps the path', (await url()) === '/sign-in?redirect=%2Fdrivers' && (await text()).startsWith('Sign in to Next Router'), await url())
+check('signed-out visit to /drivers goes to sign-in and keeps the path', (await url()) === '/sign-in?redirect=%2Fdrivers' && (await firstHeading()) === 'Sign in to Next Router', await url())
 await shot('dash-signin-redirect')
 
 await submit(email, 'wrong-password'); await until('document.querySelector("[role=alert]")')
@@ -175,7 +176,7 @@ await sleep(500)
 await clickAt('document.querySelector("[data-slot=sidebar-footer] [data-sidebar=menu-button]")'); await sleep(400)
 await shot('dash-user-menu')
 await clickAt(`[...document.querySelectorAll('[role=menuitem]')].find((i) => i.textContent.trim() === 'Sign out')`); await atUrl('/sign-in')
-check('sign out from the footer menu returns to sign-in and clears storage', (await url()) === '/sign-in' && (await text()).startsWith('Sign in to Next Router') && (await js('localStorage.getItem("nextsci.session")')) === null, await url())
+check('sign out from the footer menu returns to sign-in and clears storage', (await url()) === '/sign-in' && (await firstHeading()) === 'Sign in to Next Router' && (await js('localStorage.getItem("nextsci.session")')) === null, await url())
 await go(`${base}routes`)
 check('after sign out, /routes goes to sign-in', (await url()) === '/sign-in?redirect=%2Froutes', await url())
 await go(`${base}no-such-page`)

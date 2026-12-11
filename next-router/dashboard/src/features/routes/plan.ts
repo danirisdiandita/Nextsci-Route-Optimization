@@ -8,29 +8,15 @@ import type {
   Minute,
   Order,
   OrderId,
-  PlanGoal,
   PlanImpact,
   Route,
   StopPosition,
   TimeWindow,
-  UnassignedReason,
   Vehicle,
 } from '../../api/types.ts'
+import type { Locale } from '../../lib/i18n.ts'
 import { formatMinutesDelta } from '../../lib/time.ts'
-
-export const goalCopy: Record<PlanGoal, { title: string; hint: string }> = {
-  min_time: { title: 'Least total driving time', hint: 'Cheapest overall. Some drivers may finish much earlier than others.' },
-  balance: { title: 'Balance work between drivers', hint: 'Everyone finishes around the same time.' },
-  min_drivers: { title: 'Use as few drivers as possible', hint: 'Leaves spare drivers free for the day.' },
-}
-
-export const unassignedCopy: Record<UnassignedReason, string> = {
-  no_location: 'Address not found',
-  missed_window: 'No driver reaches it inside its time window',
-  over_capacity: 'Too big for the vehicles',
-  past_shift: 'No driver has time left',
-  no_driver: 'Not given to a driver',
-}
+import { routesMessages } from './messages.ts'
 
 export type PlanSummary = {
   stops: number
@@ -122,15 +108,14 @@ export function shiftPosition(route: Route, orderId: OrderId, step: -1 | 1): Sto
 }
 
 /** "Budi +9 min · Sari −6 min · +3 km total · all time windows still met". */
-export function impactLine(impact: PlanImpact, nameOf: (driverId: DriverId) => string): string {
-  const parts = impact.drivers.map((d) => (d.end === null ? `${nameOf(d.driverId)} has no stops left` : `${nameOf(d.driverId)} ${formatMinutesDelta(d.minutesDelta)}`))
+export function impactLine(impact: PlanImpact, nameOf: (driverId: DriverId) => string, locale: Locale): string {
+  const t = routesMessages[locale].impact
+  const parts = impact.drivers.map((d) => (d.end === null ? t.noStopsLeft(nameOf(d.driverId)) : `${nameOf(d.driverId)} ${formatMinutesDelta(d.minutesDelta, locale)}`))
   const km = Math.round(impact.kmDelta * 10) / 10
-  parts.push(`${km > 0 ? '+' : km < 0 ? '−' : '±'}${Math.abs(km)} km total`)
-  parts.push(
-    impact.windowsHeld ? 'all time windows still met' : impact.lateStops ? `${impact.lateStops} ${impact.lateStops === 1 ? 'stop' : 'stops'} late` : 'a time window is missed',
-  )
-  if (impact.unassignedDelta > 0) parts.push(`${impact.unassignedDelta} ${impact.unassignedDelta === 1 ? 'stop no longer fits' : 'stops no longer fit'}`)
-  if (impact.unassignedDelta < 0) parts.push(`${-impact.unassignedDelta} more ${impact.unassignedDelta === -1 ? 'stop' : 'stops'} placed`)
+  parts.push(t.kmTotal(`${km > 0 ? '+' : km < 0 ? '−' : '±'}${Math.abs(km)}`))
+  parts.push(impact.windowsHeld ? t.windowsMet : impact.lateStops ? t.lateStops(impact.lateStops) : t.windowMissed)
+  if (impact.unassignedDelta > 0) parts.push(t.noLongerFit(impact.unassignedDelta))
+  if (impact.unassignedDelta < 0) parts.push(t.morePlaced(-impact.unassignedDelta))
   return parts.join(' · ')
 }
 

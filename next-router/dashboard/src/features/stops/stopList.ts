@@ -1,10 +1,8 @@
-import type { Driver, Geocode, Order, OrderField, Vehicle } from '../../api/types.ts'
+import type { Driver, Geocode, Order, Vehicle } from '../../api/types.ts'
 
 /** How far a stop's address got: placed on the map, placed but worth a check, or not placed at all. */
 export const stopStatuses = ['ready', 'check', 'not_found'] as const
 export type StopStatus = (typeof stopStatuses)[number]
-
-export const stopStatusLabel: Record<StopStatus, string> = { ready: 'Ready', check: 'Check address', not_found: 'Not found' }
 
 export function stopStatusOf(geocode: Geocode): StopStatus {
   return geocode.status === 'ok' || geocode.status === 'manual' ? 'ready' : geocode.status
@@ -43,14 +41,4 @@ export function fleetLoad(orders: Order[], drivers: Driver[], vehicles: Vehicle[
     perTrip: active.reduce((sum, d) => sum + (d.vehicleId ? (capacity.get(d.vehicleId) ?? 0) : 0), 0),
     drivers: active.length,
   }
-}
-
-export const orderFieldLabel: Record<OrderField, string> = {
-  customer: 'Customer name',
-  address: 'Address',
-  phone: 'Phone',
-  quantity: 'Load (boxes)',
-  window: 'Time window',
-  serviceMinutes: 'Service time (min)',
-  notes: 'Notes for driver',
 }

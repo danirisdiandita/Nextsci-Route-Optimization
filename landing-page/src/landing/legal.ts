@@ -1,12 +1,13 @@
+import type { Locale } from '../i18n'
 import { REPO_URL, SERVICES_EMAIL } from './content'
 
 export type LegalSection = { heading: string; body: string[]; list?: string[] }
 
 export type LegalDoc = { title: string; updated: string; intro: string; sections: LegalSection[] }
 
-export const terms: LegalDoc = {
+const terms: LegalDoc = {
   title: 'Terms of service',
-  updated: '22 November 2026',
+  updated: '12 December 2026',
   intro:
     'These terms cover the Nextsci website, the open-source Nextsci software, and the consulting services we offer around it. Nextsci does not run a hosted cloud version of the software.',
   sections: [
@@ -74,9 +75,9 @@ export const terms: LegalDoc = {
   ],
 }
 
-export const privacy: LegalDoc = {
+const privacy: LegalDoc = {
   title: 'Privacy policy',
-  updated: '22 November 2026',
+  updated: '12 December 2026',
   intro:
     'This policy explains what personal data we collect through the Nextsci website and our consulting services, and what we do with it. The short version: the website has no analytics and sets no cookies, and the software you install does not report to us.',
   sections: [
@@ -134,4 +135,141 @@ export const privacy: LegalDoc = {
       ],
     },
   ],
+}
+
+const ketentuan: LegalDoc = {
+  title: 'Ketentuan layanan',
+  updated: '12 Desember 2026',
+  intro:
+    'Ketentuan ini berlaku untuk situs web Nextsci, perangkat lunak open source Nextsci, dan layanan konsultasi yang kami tawarkan untuknya. Nextsci tidak menjalankan versi cloud dari perangkat lunak ini.',
+  sections: [
+    {
+      heading: 'Perangkat lunak open source',
+      body: [
+        `Kode sumber Nextsci dipublikasikan di ${REPO_URL}. Lisensi open source-nya, dalam berkas LICENSE di repositori tersebut, menentukan apa yang boleh Anda lakukan dengan kode itu. Tidak ada bagian dari ketentuan ini yang mengurangi hak yang diberikan lisensi tersebut kepada Anda.`,
+        'Perangkat lunak ini gratis. Anda boleh mengunduhnya, menjalankannya di server Anda sendiri, mengubahnya, dan membagikannya sesuai ketentuan lisensi tersebut. Anda tidak memerlukan akun di kami untuk menggunakannya.',
+      ],
+    },
+    {
+      heading: 'Menjalankan Nextsci sendiri',
+      body: [
+        'Saat Anda memasang Nextsci, Anda menjalankan salinan milik Anda sendiri. Kami tidak mengoperasikannya, kami tidak dapat melihat pesanan, rute, pengemudi, atau pelanggan yang Anda simpan di dalamnya, dan perangkat lunak ini tidak mengirimkan data tersebut kepada kami.',
+        'Anda bertanggung jawab atas instalasi Anda, termasuk:',
+      ],
+      list: [
+        'server, jaringan, dan akun tempat perangkat lunak ini berjalan',
+        'pembaruan keamanan, pencadangan, dan pengaturan akses',
+        'data pribadi pengemudi dan pelanggan Anda, serta hukum yang berlaku atasnya',
+        'layanan peta, perutean, atau pesan apa pun yang Anda hubungkan ke dalamnya',
+      ],
+    },
+    {
+      heading: 'Tanpa jaminan',
+      body: [
+        'Perangkat lunak ini disediakan "sebagaimana adanya", tanpa jaminan dalam bentuk apa pun, sebagaimana dinyatakan dalam lisensinya. Rute, perkiraan waktu tiba, dan hasil lain yang dihasilkannya adalah perkiraan. Periksa hasil tersebut sebelum Anda mengandalkannya.',
+      ],
+    },
+    {
+      heading: 'Layanan konsultasi',
+      body: [
+        'Kami menawarkan instalasi, hosting terkelola, integrasi, dan konsultasi untuk Nextsci. Setiap kerja sama diawali dengan perjanjian tertulis, seperti proposal atau statement of work, yang menetapkan ruang lingkup, biaya, jadwal, dan cara kami menangani data Anda.',
+        'Perjanjian tersebut yang mengatur kerja sama itu. Jika isinya bertentangan dengan ketentuan ini, perjanjian tersebut yang berlaku. Hosting terkelola adalah instalasi khusus untuk satu klien berdasarkan perjanjian semacam itu, bukan layanan cloud bersama.',
+      ],
+    },
+    {
+      heading: 'Kontribusi',
+      body: [
+        'Jika Anda mengirimkan kode, dokumentasi, atau perubahan lain ke repositori Nextsci, Anda setuju bahwa kami boleh mempublikasikannya dengan lisensi open source yang sama dengan bagian lain proyek ini, dan Anda menyatakan bahwa Anda berhak melakukannya.',
+      ],
+    },
+    {
+      heading: 'Nama dan logo',
+      body: [
+        'Lisensi open source mencakup kodenya, bukan nama atau logo Nextsci. Anda boleh menyebutkan bahwa produk Anda menggunakan atau dibangun dari Nextsci. Jangan gunakan nama atau logo tersebut dengan cara yang mengesankan bahwa kami membuat, merekomendasikan, atau mendukung produk atau layanan Anda.',
+      ],
+    },
+    {
+      heading: 'Batasan tanggung jawab',
+      body: [
+        'Sejauh diizinkan oleh hukum, kami tidak bertanggung jawab atas kerugian tidak langsung atau kerugian lanjutan, maupun atas hilangnya laba, pendapatan, atau data, yang timbul dari situs web atau perangkat lunak ini. Tanggung jawab atas layanan konsultasi diatur dalam perjanjian untuk kerja sama tersebut.',
+      ],
+    },
+    {
+      heading: 'Perubahan ketentuan',
+      body: [
+        'Kami dapat memperbarui ketentuan ini seiring berkembangnya proyek, misalnya jika kami meluncurkan layanan cloud. Tanggal di bagian atas halaman ini menunjukkan versi terbaru. Perubahan tidak berlaku untuk perjanjian layanan yang sudah ditandatangani, kecuali kedua pihak menyetujuinya.',
+      ],
+    },
+    {
+      heading: 'Kontak',
+      body: [`Pertanyaan tentang ketentuan ini dapat dikirim ke ${SERVICES_EMAIL}.`],
+    },
+  ],
+}
+
+const privasi: LegalDoc = {
+  title: 'Kebijakan privasi',
+  updated: '12 Desember 2026',
+  intro:
+    'Kebijakan ini menjelaskan data pribadi apa yang kami kumpulkan melalui situs web Nextsci dan layanan konsultasi kami, serta apa yang kami lakukan dengannya. Singkatnya: situs web ini tidak memakai analitik dan tidak memasang cookie, dan perangkat lunak yang Anda pasang tidak melapor kepada kami.',
+  sections: [
+    {
+      heading: 'Perangkat lunak yang Anda jalankan sendiri',
+      body: [
+        'Saat Anda memasang Nextsci, data yang Anda masukkan tetap berada di server Anda. Perangkat lunak ini tidak berisi telemetri dan tidak mengirimkan data penggunaan, pesanan, rute, atau lokasi kepada kami.',
+        'Anda yang menentukan data apa yang disimpan instalasi Anda, dan Anda bertanggung jawab atasnya menurut hukum privasi yang berlaku bagi Anda. Dasbor memuat font Inter dari Google Fonts, sehingga peramban pengguna Anda menghubungi Google saat membukanya.',
+      ],
+    },
+    {
+      heading: 'Situs web ini',
+      body: [
+        'Situs web ini tidak menggunakan analitik, iklan, maupun cookie pelacak. Situs ini tidak meminta Anda masuk ke akun.',
+        'Meski begitu, beberapa hal tetap terjadi saat Anda berkunjung:',
+      ],
+      list: [
+        'Penyedia hosting kami menerima alamat IP dan informasi peramban Anda pada setiap permintaan, seperti halnya semua server web, dan dapat menyimpannya dalam log jangka pendek.',
+        'Halaman ini memuat font Inter dari Google Fonts, sehingga peramban Anda mengirim permintaan ke Google.',
+        'Jika Anda memilih mode terang atau gelap, peramban Anda mengingat pilihan itu di penyimpanan lokalnya. Pilihan itu tidak pernah keluar dari perangkat Anda.',
+      ],
+    },
+    {
+      heading: 'Saat Anda mengirim email kepada kami',
+      body: [
+        `Jika Anda menulis ke ${SERVICES_EMAIL}, kami menerima alamat email, nama, dan apa pun yang Anda tulis dalam pesan. Kami menggunakannya untuk membalas Anda dan, jika Anda memakai jasa kami, untuk memberikan layanan yang Anda minta. Penyedia email kami menyimpan pesan-pesan ini untuk kami.`,
+      ],
+    },
+    {
+      heading: 'Klien konsultasi',
+      body: [
+        'Saat kami memasang, meng-hosting, atau mengintegrasikan Nextsci untuk Anda, kami mungkin menangani data pribadi milik Anda dan pelanggan Anda. Kami menggunakannya hanya untuk menyelesaikan pekerjaan yang Anda percayakan kepada kami, dan hanya sejauh yang diizinkan perjanjian tertulis antara Anda dan kami. Perjanjian itu menetapkan berapa lama kami menyimpannya dan bagaimana kami mengembalikan atau menghapusnya.',
+      ],
+    },
+    {
+      heading: 'Yang tidak kami lakukan',
+      body: ['Kami tidak menjual data pribadi Anda, tidak membagikannya kepada pengiklan, dan tidak menggunakannya untuk membuat profil tentang Anda.'],
+    },
+    {
+      heading: 'Berapa lama kami menyimpannya',
+      body: [
+        'Kami menyimpan email pertanyaan selama diperlukan untuk membalas Anda, dan lebih lama hanya jika Anda menjadi klien atau hukum mewajibkan kami menyimpan catatan.',
+      ],
+    },
+    {
+      heading: 'Hak Anda',
+      body: [
+        `Anda dapat menanyakan data pribadi apa yang kami simpan tentang Anda, serta meminta kami memperbaiki atau menghapusnya. Kirim email ke ${SERVICES_EMAIL} dan kami akan menjawab dalam 30 hari.`,
+      ],
+    },
+    {
+      heading: 'Perubahan kebijakan ini',
+      body: [
+        'Jika kami mulai mengumpulkan data baru, misalnya karena kami meluncurkan layanan cloud, kami akan memperbarui halaman ini lebih dulu. Tanggal di bagian atas menunjukkan versi terbaru.',
+      ],
+    },
+  ],
+}
+
+export const legal: Record<Locale, { tag: string; updatedLabel: string; terms: LegalDoc; privacy: LegalDoc }> = {
+  en: { tag: 'Legal', updatedLabel: 'Last updated', terms, privacy },
+  id: { tag: 'Legal', updatedLabel: 'Terakhir diperbarui', terms: ketentuan, privacy: privasi },
 }
