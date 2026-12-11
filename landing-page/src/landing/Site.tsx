@@ -1,6 +1,10 @@
-import { announcement, contact, footer, nav } from './content'
+import { Fragment } from 'react'
+import { type Locale, localeHref, locales } from '../i18n'
+import { type PageId, pathIn } from '../pages'
+import { content } from './content'
 
-export function Announcement() {
+export function Announcement({ locale }: { locale: Locale }) {
+  const { announcement } = content[locale]
   return (
     <div className="announcement">
       {announcement.text} <a href={announcement.link.href}>{announcement.link.label}</a>
@@ -8,31 +12,51 @@ export function Announcement() {
   )
 }
 
+function LanguageSwitch({ locale, page }: { locale: Locale; page: PageId }) {
+  return (
+    <nav className="lang-switch" aria-label={content[locale].nav.language}>
+      {locales.map((l, i) => (
+        <Fragment key={l}>
+          {i > 0 && <span aria-hidden="true">/</span>}
+          <a href={pathIn(page, l)} hrefLang={l} lang={l} aria-current={l === locale ? 'page' : undefined}>
+            {l.toUpperCase()}
+          </a>
+        </Fragment>
+      ))}
+    </nav>
+  )
+}
+
 /** "media" sits over a dark hero with white text. "light" sits on the white page. */
-export function Nav({ tone }: { tone: 'media' | 'light' }) {
+export function Nav({ tone, locale, page }: { tone: 'media' | 'light'; locale: Locale; page: PageId }) {
+  const { nav, contact } = content[locale]
   return (
     <header className={`gut nav nav-${tone}`}>
       <div className="nav-left">
-        <a href="/#top" className="wordmark">
+        <a href={localeHref(locale, '/#top')} className="wordmark">
           <img src="/favicon.svg" width={26} height={26} alt="" />
           nextsci
         </a>
-        <nav className="nav-links" aria-label="Sections">
-          {nav.map((n) => (
-            <a key={n.href} href={n.href}>
+        <nav className="nav-links" aria-label={nav.label}>
+          {nav.links.map((n) => (
+            <a key={n.href} href={localeHref(locale, n.href)}>
               {n.label}
             </a>
           ))}
         </nav>
       </div>
-      <a className="btn btn-sm btn-signal" href={contact.href}>
-        {contact.label}
-      </a>
+      <div className="nav-right">
+        <LanguageSwitch locale={locale} page={page} />
+        <a className="btn btn-sm btn-signal" href={contact.href}>
+          {contact.label}
+        </a>
+      </div>
     </header>
   )
 }
 
-export function Footer() {
+export function Footer({ locale }: { locale: Locale }) {
+  const { footer, contact } = content[locale]
   return (
     <footer className="gut footer">
       <div className="footer-cta">
@@ -55,7 +79,7 @@ export function Footer() {
             <ul>
               {c.links.map((l) => (
                 <li key={l.label}>
-                  <a href={l.href}>{l.label}</a>
+                  <a href={localeHref(locale, l.href)}>{l.label}</a>
                 </li>
               ))}
             </ul>
