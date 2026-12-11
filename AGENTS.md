@@ -24,6 +24,7 @@ Next Router is the open-source route planning and optimisation platform by Nexts
 - `scripts/check-design.sh` — enforces the UI rules in `.agents/ui.md`; `scripts/check.sh` runs it
 - `scripts/check-react.sh` — enforces the React code layout in `.agents/react.md`; `scripts/check.sh` runs it
 - `next-router/dashboard/AGENTS.md`, `landing-page/AGENTS.md` — per-app pointers to the rules below, loaded by agents working inside each app
+- `scripts/app-icons.sh` — renders the driver app's icon, splash, favicon, and Android adaptive layers into `next-router/mobile/assets/images/` from the shared mark in `next-router/dashboard/public/favicon.svg`; rerun it after the mark changes (needs Inkscape and ImageMagick)
 - `scripts/screenshot.mjs` — full-page screenshot of a running app at an exact width, including widths under 500px
 - `scripts/e2e/theme.mjs` — end-to-end test of the dashboard's System, Light, and Dark theme switch against a running app
 - `scripts/e2e/language.mjs` — end-to-end test of the dashboard's English and Indonesian switch on the sign-in screen: the browser-language default, both choices, a reload, and a bad saved value
