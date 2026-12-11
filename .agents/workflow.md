@@ -24,27 +24,30 @@ The dashboard sends `/api` requests to the API server. To use another address, s
 
 ## Branches and commits
 
-Every feature, bug fix, and chore is built in its own git worktree, then merged into `dev` as soon as it passes the checks. Separate worktrees let several tasks run in parallel without touching each other's files.
+Every feature, bug fix, and chore is built in its own git worktree, then merged into the local `dev` branch as soon as it passes the checks. Separate worktrees let several tasks run in parallel without touching each other's files.
 
-1. **Start from the latest `dev`.** In the main checkout, run `git fetch origin` and then `git switch dev && git pull --ff-only origin dev`. Never branch from a stale `dev`.
+**Agents never push and never open pull requests.** The maintainer reviews the local `dev` and pushes it by hand. Every merge and every conflict fix happens in the local `dev` in the main checkout.
+
+**The local `dev` is always the latest version, and `dev` is the default local branch.** The main checkout stays on `dev` at all times: other branches live only in worktrees, and anything that switches the main checkout away switches it back. `origin/dev` can only lag behind the local `dev`, so never pull, reset, or rebase the local `dev` to match it.
+
+1. **Start from the local `dev`.** Check that the main checkout is on `dev` with `git branch --show-current`, and branch from it, never from `origin/dev`. Do not pull. If `git fetch origin && git log dev..origin/dev` shows commits the local `dev` lacks, someone pushed from elsewhere: stop and ask.
 2. **Create a worktree for the task.** Name the branch `feat/<short-name>`, `fix/<short-name>`, or `chore/<short-name>`, and put the worktree next to the repository, not inside it:
 
 	```bash
-	git worktree add -b feat/<short-name> ../Nextsci-Route-Optimization-worktrees/feat-<short-name> origin/dev
+	git worktree add -b feat/<short-name> ../Nextsci-Route-Optimization-worktrees/feat-<short-name> dev
 	```
 
 	A new worktree has no `next-router/.env`, `next-router/backend/.venv`, or `node_modules`. Copy `next-router/.env` from the main checkout, then run `moon run :install` inside the worktree. If two worktrees run dev servers at the same time, give each its own ports.
 3. **Work and commit in the worktree only.** Run one worktree per task. Never edit the same task in two worktrees, and never commit a task's work in the main checkout.
-4. **Merge into `dev` automatically when the checks pass.** Push the branch, open a pull request against `dev`, and merge it right away without waiting for review:
+4. **Merge into the local `dev` when the checks pass.** In the main checkout, merge the branch without pushing anything:
 
 	```bash
-	git push -u origin feat/<short-name>
-	gh pr create --base dev --fill
-	gh pr merge --merge --delete-branch
+	git switch dev
+	git merge --no-ff feat/<short-name>
 	```
 
-5. **Resolve conflicts yourself.** If the branch conflicts with `dev`, run `git fetch origin && git merge origin/dev` in the worktree, fix every conflict so that both sides' intent survives, run `./scripts/check.sh` again, push, and merge. Never discard the other side's changes to make a conflict go away. If you cannot tell what one side meant, stop and ask.
-6. **Clean up and resync.** Remove the worktree with `git worktree remove ../Nextsci-Route-Optimization-worktrees/feat-<short-name>`, then pull `dev` again in the main checkout so it matches `origin/dev`.
+5. **Resolve conflicts in the local `dev`.** If the merge conflicts, fix every conflict right there in the main checkout so that both sides' intent survives, commit the merge, and run `./scripts/check.sh` on the merged `dev`. Never discard the other side's changes to make a conflict go away. If you cannot tell what one side meant, stop and ask.
+6. **Clean up.** Remove the worktree with `git worktree remove ../Nextsci-Route-Optimization-worktrees/feat-<short-name>` and delete the branch with `git branch -d feat/<short-name>`. Leave the local `dev` unpushed, and tell the maintainer it is ready to push.
 
 Commits:
 

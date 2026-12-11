@@ -118,7 +118,7 @@ An ink strip above the nav on every page: a 6px signal square, 12px text, and an
 
 ### Nav
 
-The mark and the "nextsci" wordmark, five section links (14px, weight 500), and a small signal "Get in touch" button. `Nav` takes a tone: `media` sits inside the ink hero with links at `--white-70`, and `light` sits on paper with a hairline below. Below 760px the links hide.
+The wordmark, five section links (14px, weight 500), and a small signal "Get in touch" button. `Nav` takes a tone: `media` sits inside the ink hero with links at `--white-70`, and `light` sits on paper with a hairline below. Below 760px the links hide.
 
 Left of the button, a language switch reads `EN / ID` in 12px mono and links to the same page in the other language. The current language is `--white` on the hero and `--ink` on paper. The other one and the slash are `--white-55` on the hero and `--text-muted` on paper. It stays visible on mobile.
 
@@ -166,8 +166,8 @@ A 720px column on paper: a mono "Legal" tag, a `display-l` title, the updated da
 
 ## 7. Mark and names
 
-- **Mark.** `public/favicon.svg`: a lowercase "n" drawn as one route between two square stops, white on an ink rounded square with a faint light edge. It is identical to the dashboard's copy. Render it with `<img>`, never inline it, and never recolour it.
-- **Wordmark.** The mark, 10px of space, then "nextsci" in Geist 500 with -0.04em tracking (`.wordmark`).
+- **Mark.** `public/favicon.svg`: an ink italic "N" followed by a signal chevron, on a paper rounded square. It is the favicon and the app icon, identical to the dashboard's copy. Render it with `<img>`, never inline it, and never recolour it.
+- **Wordmark.** "NEXT" in ink inside a signal arrow, then "SCI" (`.wordmark`). `public/wordmark.svg` has an ink "SCI" for paper, and `public/wordmark-light.svg` a white one for the ink hero, which the `media` nav uses. Both are shown with `<img alt="Nextsci">` at 24px tall in the nav and 22px in the footer. Never rebuild it from type.
 - **Products.** Next Router, the route planner in `next-router/dashboard/`, is a Nextsci product. Write its name as two words, "Next Router". The site never calls it "Nextsci".
 - **Icons.** Inline SVG at 1.5 to 1.6px stroke, in the style of Lucide (ISC). Set stroke and fill through CSS, because SVG presentation attributes cannot read tokens.
 

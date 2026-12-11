@@ -97,7 +97,7 @@ Headings use `--text`. Give the hero heading a vertical gradient from `--text` t
 
 The buttons, the `.brand` logo lockup, and the `.dot` status marker live in the shared components section of `design.css`. Both apps use those classes as they are. The components below that section are specified here, and each app builds them from tokens.
 
-The logo is the Nextsci mark in `public/favicon.svg`, the same file in both apps: a lowercase "n" drawn as one route between two square stops, white on a near-black rounded square with a faint light edge so it holds on dark backgrounds. The dashboard is the Next Router product, so it pairs the mark with the name "Next Router". Render the mark with an `<img>` element. Do not inline a copy of its SVG.
+The logo is the Nextsci mark in `public/favicon.svg`, the same file in both apps: an ink italic "N" followed by a signal-orange chevron, on a paper rounded square, so it holds on light and dark backgrounds alike. The dashboard is the Next Router product, so it pairs the mark with the name "Next Router". Render the mark with an `<img>` element. Do not inline a copy of its SVG. The driver app's icons are rendered from the same file by `scripts/app-icons.sh`.
 
 ### Buttons
 

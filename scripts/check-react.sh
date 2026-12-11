@@ -68,7 +68,7 @@ $bad"
   # 7. Every app speaks English and Indonesian, so JSX never holds copy itself: text and copy attributes come from a
   #    messages table. Brand names, channel names, and sample addresses read the same in both languages.
   bad=$(grep -rnE ">[^<>{}=]*[A-Za-z]{3,}[^<>{}=]*<|(aria-label|title|placeholder|label|alt)=\"[A-Za-z][^\"]*\"" "$app/src" --include='*.tsx' |
-    grep -vE "^$app/src/components/ui/" | grep -vE ">(Next Router|SMS|WhatsApp)<|placeholder=\"Jl\. ")
+    grep -vE "^$app/src/components/ui/" | grep -vE ">(Next Router|SMS|WhatsApp)<|placeholder=\"Jl\. |alt=\"Nextsci\"")
   [[ -z "$bad" ]] || err "copy written in JSX. Put it in the folder's messages table for both English and Indonesian, as .agents/react.md says:
 $bad"
 done
