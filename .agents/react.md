@@ -1,6 +1,6 @@
 # React code layout for the Vite apps
 
-These rules apply to `dashboard/` and `frontend/`. Both are Vite + React + TypeScript apps. `scripts/check-react.sh` enforces every numbered rule, and `scripts/check.sh` runs it.
+These rules apply to `next-router/dashboard/` and `landing-page/`. Both are Vite + React + TypeScript apps. `scripts/check-react.sh` enforces every numbered rule, and `scripts/check.sh` runs it.
 
 ## Where code goes
 
@@ -55,7 +55,7 @@ The dashboard has no backend for depots, drivers, stops, or plans yet. Until it 
 - **Types.** `src/api/types.ts` holds the domain types: `Depot`, `Vehicle`, `Driver`, `Order` (a stop), `OrderImport`, `Plan`, `Route`, `PlanChange`, `Dispatch`, `AgentMessage`, and the rest. They mirror the backend tables, use singular names, and stay when the mock goes. Ids are branded per entity, such as `DriverId`, so two kinds of id never mix.
 - **Modules.** One module per entity, such as `mock/driver.ts`, holds its async CRUD functions. Each returns domain types and throws an `Error` whose message the dashboard shows as it is. `mock/cascade.ts` holds what a delete does to the rows that point at it. `mock/fleet.ts` saves a driver and the vehicle they drive in one write, for the setup screens. `mock/planner.ts` is a deterministic solver, `mock/geocode.ts` a fake geocoder for Yogyakarta, `mock/csv.ts` the spreadsheet import, and `mock/clock.ts` the simulated live day. `mock/agent.ts` is the dispatch agent, rule-based with no language model: `agentLanguage.ts` reads a message into intents with a table of patterns, `agentToday.ts` derives the stage of the day that Today shows, and `agentSetup.ts` drafts a depot and fleet from a description.
 - **Data.** A first visit starts with an empty workspace, so the setup checklist shows. `resetDemo()` in `mock/workspace.ts` loads the sample: a kitchen in Yogyakarta with ten drivers, 180 stops, and a draft plan for today. `clearAll()` empties it. The user menu offers both.
-- **Tests.** `npm test` in `dashboard/` runs every `tests/*.test.ts` with Node's test runner: `mock.test.ts` for the mock server, `agent.test.ts` for the agent. Add a test there when you change how the mock behaves.
+- **Tests.** `npm test` in `next-router/dashboard/` runs every `tests/*.test.ts` with Node's test runner: `mock.test.ts` for the mock server, `agent.test.ts` for the agent. Add a test there when you change how the mock behaves.
 
 ### Call the mock from a feature
 
@@ -87,11 +87,11 @@ export const queryKeys = {
 
 ## Example
 
-`dashboard/` follows these rules, and `dashboard/src/features/auth/` is the model feature. Read these files before you add a hook:
+`next-router/dashboard/` follows these rules, and `next-router/dashboard/src/features/auth/` is the model feature. Read these files before you add a hook:
 
-- [`dashboard/src/features/auth/api.ts`](../dashboard/src/features/auth/api.ts) calls the server and returns domain types.
-- [`dashboard/src/features/auth/hooks/useSignIn.ts`](../dashboard/src/features/auth/hooks/useSignIn.ts) wraps sign-in in a mutation, updates the session in the cache, and reruns the route guards.
-- [`dashboard/src/features/auth/components/SignInPage.tsx`](../dashboard/src/features/auth/components/SignInPage.tsx) uses only hooks.
-- [`dashboard/src/app/router.tsx`](../dashboard/src/app/router.tsx) reads the session query in its route guards.
+- [`next-router/dashboard/src/features/auth/api.ts`](../next-router/dashboard/src/features/auth/api.ts) calls the server and returns domain types.
+- [`next-router/dashboard/src/features/auth/hooks/useSignIn.ts`](../next-router/dashboard/src/features/auth/hooks/useSignIn.ts) wraps sign-in in a mutation, updates the session in the cache, and reruns the route guards.
+- [`next-router/dashboard/src/features/auth/components/SignInPage.tsx`](../next-router/dashboard/src/features/auth/components/SignInPage.tsx) uses only hooks.
+- [`next-router/dashboard/src/app/router.tsx`](../next-router/dashboard/src/app/router.tsx) reads the session query in its route guards.
 
-`frontend/` has no features or server data, keeps its pages in `src/landing/`, and does not install TanStack Query. If it needs server data, add `@tanstack/react-query` and follow the same layout.
+`landing-page/` has no features or server data, keeps its pages in `src/landing/`, and does not install TanStack Query. If it needs server data, add `@tanstack/react-query` and follow the same layout.

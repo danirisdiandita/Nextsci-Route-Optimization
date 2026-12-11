@@ -5,13 +5,13 @@
 # Set E2E_API_PORT, E2E_DASHBOARD_PORT, and E2E_CHROME_PORT to run beside another copy of this script.
 # Creates a throwaway database and user, starts Django and the dashboard on spare ports,
 # runs scripts/e2e/signin.mjs, tour.mjs, stops.mjs, setup.mjs, routes.mjs, and assistant.mjs, and removes everything it created, even when a step fails.
-# Needs: PostgreSQL reachable with the credentials in .env, backend/.venv, dashboard/node_modules, Chrome.
+# Needs: PostgreSQL reachable with the credentials in next-router/.env, next-router/backend/.venv, next-router/dashboard/node_modules, Chrome.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out="${1:-$(mktemp -d)}"
 mkdir -p "$out"
 
-[[ -f "$root/.env" ]] && { set -a; . "$root/.env"; set +a; }
+[[ -f "$root/next-router/.env" ]] && { set -a; . "$root/next-router/.env"; set +a; }
 export POSTGRES_DB="nextsci_e2e_$$"
 email="e2e-dispatcher@example.com"
 password="e2e-$$-route-test"
@@ -39,14 +39,14 @@ wait_for() {
 
 echo "== backend on :$api_port with database $POSTGRES_DB"
 PGPASSWORD="${POSTGRES_PASSWORD:-}" createdb -h "${POSTGRES_HOST:-localhost}" -p "${POSTGRES_PORT:-5432}" -U "${POSTGRES_USER:-postgres}" "$POSTGRES_DB"
-cd "$root/backend"
+cd "$root/next-router/backend"
 .venv/bin/python manage.py migrate -v0
 .venv/bin/python manage.py shell -v0 -c "from django.contrib.auth import get_user_model as g; g().objects.create_user(email='$email', password='$password')"
 .venv/bin/python manage.py runserver "$api_port" >"$out/backend.log" 2>&1 &
 pids+=($!)
 
 echo "== dashboard on :$dash_port"
-cd "$root/dashboard"
+cd "$root/next-router/dashboard"
 # Run the vite binary itself: killing npx would leave vite holding the port after the script exits.
 API_PROXY_TARGET="http://localhost:$api_port" node_modules/.bin/vite --port "$dash_port" --strictPort >"$out/dashboard.log" 2>&1 &
 pids+=($!)

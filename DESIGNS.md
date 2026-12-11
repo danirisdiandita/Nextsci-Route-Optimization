@@ -1,10 +1,10 @@
 # Design system
 
-Nextsci uses one visual language for the website, the dispatcher web app, and the driver app. It is quiet and precise, and it comes in a dark theme and a light theme. Content carries the color. The interface around it stays neutral.
+Nextsci uses one visual language for the dispatcher web app and the driver app. It is quiet and precise, and it comes in a dark theme and a light theme. Content carries the color. The interface around it stays neutral.
 
-The dashboard renders these tokens through shadcn/ui components on Tailwind CSS. `dashboard/src/tailwind.css` maps shadcn's names to the tokens. The website uses plain CSS. [`.agents/ui.md`](.agents/ui.md) has the rules for both.
+The dashboard renders these tokens through shadcn/ui components on Tailwind CSS. `next-router/dashboard/src/tailwind.css` maps shadcn's names to the tokens. [`.agents/ui.md`](.agents/ui.md) has the rules. The project website in `landing-page/` has its own monochrome design, defined in [`landing-page/DESIGN.md`](landing-page/DESIGN.md).
 
-The tokens below exist as CSS custom properties in `design.css`. The dashboard and the website each have an identical copy, [`dashboard/src/design.css`](dashboard/src/design.css) and [`frontend/src/design.css`](frontend/src/design.css). Change both copies in the same commit. `scripts/check.sh` fails when they differ. Use the variables in code. Do not paste raw hex values into components.
+The tokens below exist as CSS custom properties in [`next-router/dashboard/src/design.css`](next-router/dashboard/src/design.css). Use the variables in code. Do not paste raw hex values into components.
 
 ## Principles
 
@@ -19,11 +19,11 @@ The tokens below exist as CSS custom properties in `design.css`. The dashboard a
 
 ### Themes
 
-Each app offers three choices: **System**, **Light**, and **Dark**. System is the default and follows the operating system, including when it changes while the page is open. The choice is saved per browser.
+The dashboard offers three choices: **System**, **Light**, and **Dark**. System is the default and follows the operating system, including when it changes while the page is open. The choice is saved per browser.
 
 - **Tokens hold both values.** Every color token in `design.css` is `light-dark(<light>, <dark>)`. CSS `color-scheme` picks the side: `light dark` by default, or one side when `<html>` has `data-theme="light"` or `data-theme="dark"`.
-- **The store.** `src/hooks/useTheme.ts`, identical in both apps, keeps the choice in a zustand store persisted to `localStorage` under `nextsci.theme`, and sets or removes `data-theme`. An inline script in each `index.html` applies a saved choice before the first paint.
-- **The switch.** A three-button group with Monitor, Sun, and Moon icons, labeled "System theme", "Light theme", and "Dark theme". The dashboard builds it from the shadcn toggle group (`src/components/ThemeToggle.tsx`) and the website from plain buttons (`src/landing/ThemeToggle.tsx`). It sits in the top bar, and at the top right of the sign-in screen.
+- **The store.** `src/hooks/useTheme.ts` keeps the choice in a zustand store persisted to `localStorage` under `nextsci.theme`, and sets or removes `data-theme`. An inline script in `index.html` applies a saved choice before the first paint.
+- **The switch.** A three-button group with Monitor, Sun, and Moon icons, labeled "System theme", "Light theme", and "Dark theme". The dashboard builds it from the shadcn toggle group (`src/components/ThemeToggle.tsx`). It sits in the top bar, and at the top right of the sign-in screen.
 - **Tints mix a token.** For a translucent color, mix a token with transparent, such as `color-mix(in srgb, var(--text) 10%, transparent)` for a hairline that is white on dark and black on light. Never write `rgb()` with fixed values outside `design.css`.
 
 ### Neutrals
@@ -97,7 +97,7 @@ Headings use `--text`. Give the hero heading a vertical gradient from `--text` t
 
 The buttons, the `.brand` logo lockup, and the `.dot` status marker live in the shared components section of `design.css`. Both apps use those classes as they are. The components below that section are specified here, and each app builds them from tokens.
 
-The logo is `public/favicon.svg`, the same file in both apps. Render it with an `<img>` element. Do not inline a copy of its SVG.
+The logo is the Nextsci mark in `public/favicon.svg`, the same file in both apps: a lowercase "n" drawn as one route between two square stops, white on a near-black rounded square with a faint light edge so it holds on dark backgrounds. The dashboard is the Next Router product, so it pairs the mark with the name "Next Router". Render the mark with an `<img>` element. Do not inline a copy of its SVG.
 
 ### Buttons
 
@@ -135,13 +135,13 @@ Draw icons as 16px or 20px inline SVG, with a 1.5px stroke, round caps, `current
 
 ## Sign-in screen
 
-The dashboard opens on the sign-in screen at [`SignInPage.tsx`](dashboard/src/features/auth/components/SignInPage.tsx). From 1024px wide it splits in two. The form sits on the left on `--bg`. The brand panel ([`SignInBrand.tsx`](dashboard/src/features/auth/components/SignInBrand.tsx)) sits on the right on `--bg-raised` behind a 1px `--border`. The panel repeats the website hero: the logo and "Nextsci", an eyebrow, the hero heading at `--font-h2` with the heading gradient, the lead, the route map in a 16px-radius frame, and the three value facts. Below 1024px the panel hides and the form centers over a faint accent glow. The form is a 360px column. It holds the logo, a 24px heading, one line of `--text-3`, two inputs, and one full-width primary button. Inputs are 40px tall on `--surface-inset`. Their focus state is an `--accent` border with an `--accent-soft` ring. Errors appear above the button in a `--danger` tinted box with `role="alert"`. There is no sign-up link, because an administrator creates accounts.
+The dashboard opens on the sign-in screen at [`SignInPage.tsx`](next-router/dashboard/src/features/auth/components/SignInPage.tsx). From 1024px wide it splits in two. The form sits on the left on `--bg`. The brand panel ([`SignInBrand.tsx`](next-router/dashboard/src/features/auth/components/SignInBrand.tsx)) sits on the right on `--bg-raised` behind a 1px `--border`. The panel holds the logo and "Nextsci", an eyebrow, the hero heading at `--font-h2` with the heading gradient, the lead, the route map in a 16px-radius frame, and the three value facts. Below 1024px the panel hides and the form centers over a faint accent glow. The form is a 360px column. It holds the logo, a 24px heading, one line of `--text-3`, two inputs, and one full-width primary button. Inputs are 40px tall on `--surface-inset`. Their focus state is an `--accent` border with an `--accent-soft` ring. Errors appear above the button in a `--danger` tinted box with `role="alert"`. There is no sign-up link, because an administrator creates accounts.
 
 ## Dashboard shell
 
-After sign-in, the dashboard shows a sidebar beside the active section. Each section has its own URL, such as `/routes` or `/drivers`, and the active section is the one whose route matched. The shell lives in [`dashboard/src/app/shell/AppShell.tsx`](dashboard/src/app/shell/AppShell.tsx), the sidebar in [`AppSidebar.tsx`](dashboard/src/app/shell/AppSidebar.tsx), the list of sections in [`sections.ts`](dashboard/src/app/shell/sections.ts), and the routes in [`router.tsx`](dashboard/src/app/router.tsx). To add a section, add its entry to `sections.ts` and its route to `router.tsx`.
+After sign-in, the dashboard shows a sidebar beside the active section. Each section has its own URL, such as `/routes` or `/drivers`, and the active section is the one whose route matched. The shell lives in [`next-router/dashboard/src/app/shell/AppShell.tsx`](next-router/dashboard/src/app/shell/AppShell.tsx), the sidebar in [`AppSidebar.tsx`](next-router/dashboard/src/app/shell/AppSidebar.tsx), the list of sections in [`sections.ts`](next-router/dashboard/src/app/shell/sections.ts), and the routes in [`router.tsx`](next-router/dashboard/src/app/router.tsx). To add a section, add its entry to `sections.ts` and its route to `router.tsx`.
 
-- **Sidebar.** 256px wide on `--bg-raised`, with a 1px `--border` on its right edge. The header holds the logo and "Nextsci". The middle holds one 36px link per section, each with a 16px icon and a `--font-small` label at weight 500. Each item is a real link, so a middle-click or Ctrl-click (⌘-click on a Mac) opens the section in a new tab. The footer holds the account button: an initial on a 24px circle and the email. The account button opens a menu with **Reset demo data**, **Start empty**, and **Sign out**. Both demo data actions ask first in a confirmation dialog.
+- **Sidebar.** 256px wide on `--bg-raised`, with a 1px `--border` on its right edge. The header holds the logo and "Next Router". The middle holds one 36px link per section, each with a 16px icon and a `--font-small` label at weight 500. Each item is a real link, so a middle-click or Ctrl-click (⌘-click on a Mac) opens the section in a new tab. The footer holds the account button: an initial on a 24px circle and the email. The account button opens a menu with **Reset demo data**, **Start empty**, and **Sign out**. Both demo data actions ask first in a confirmation dialog.
 - **Item states.** Labels use `--text-2` and icons use `--text-3`. The active item has `aria-current="page"`, and it has a fill of `--text` mixed at 5%, the inner top highlight, and `--text` for both icon and label. On hover, the item gets 60% of that fill. The fill is a tint rather than `--surface-hover`, because `--surface-hover` almost matches `--bg-raised` in the light theme. Keyboard focus shows the standard 2px `--accent` outline.
 - **Collapsed.** The sidebar narrows to a 52px icon rail. Labels fade out, and each icon shows its label in a tooltip on hover. Every icon, the logo, and the avatar center on the same vertical line in both states, and every label starts at the same x, so nothing moves sideways. Toggle it with the header button, the rail on the sidebar edge, or Ctrl+B (⌘B on a Mac). A cookie keeps the choice across reloads.
 - **Motion.** The width changes over 200ms with ease-out. It stops under `prefers-reduced-motion: reduce`.
@@ -149,24 +149,6 @@ After sign-in, the dashboard shows a sidebar beside the active section. Each sec
 - **Main area.** A 56px header holds the sidebar toggle and the screen name on the left, and the **Agent** button and the theme switch on the right. Its bottom border lines up with the sidebar header's border. A screen under a section shows the section first as a breadcrumb in `--text-3`, such as "Depots › New depot". A setup screen shows "Setup step N of 4" in `--text-3` at the right until all four steps are done. A screen can add its own date, badge, or action to the header. Below the header, the screen scrolls by itself. A screen with nothing to show centers an empty state: an icon in a 40px raised square, a 20px title, a short `--text-3` sentence, and an action. The browser tab shows the screen name and the product, such as "Routes · Nextsci".
 - **Agent panel.** The **Agent** button opens the dispatch agent beside the main area: 380px wide from 1024px, with a 1px `--border` on its left and its own 56px header, "Dispatch agent", whose border lines up with the main header. Below 1024px it slides in from the right as a sheet. The browser remembers whether it is open.
 - **Not found.** Any other path shows the not-found page inside the shell. It uses the empty-state layout with a search icon, the title "Page not found", one sentence, and a primary **Go to Routes** button. The header and the browser tab say "Page not found", and no sidebar item is active.
-
-## Landing page structure
-
-The landing page lives in [`frontend/src/landing/`](frontend/src/landing/). It has these sections, in order:
-
-1. **Navigation.** The logo, section links, the theme switch, and a GitHub button. The bar sticks to the top with a blurred background.
-2. **Hero.** A release pill, the display heading, a lead, two buttons, and the dispatcher product frame.
-3. **Value strip.** Three short facts about the project.
-4. **Features.** A grid of eight cards that covers the full dispatch workflow.
-5. **How it works.** Three numbered steps, each with a small product picture.
-6. **Spotlights.** Alternating text and product frames for the solver and the driver app.
-7. **Self-host.** The commands to run the stack, in a code frame.
-8. **Roadmap.** Each planned capability with its status.
-9. **Call to action and footer.** The footer shows the logo and a tagline, four link columns (Product, Services, Open source, Legal), and a note that Nextsci is open source with paid services and no hosted cloud. It appears on every page.
-
-The terms of service (`/terms/`) and privacy policy (`/privacy/`) share the navigation and footer. Their body is a 720px column: the eyebrow, the title in `.h2`, the date it was last updated, a lead, then sections with `--font-h3` headings and `--font-body` text.
-
-All copy lives in [`frontend/src/landing/content.ts`](frontend/src/landing/content.ts). Change the copy there, not in the components.
 
 ## Writing on the page
 

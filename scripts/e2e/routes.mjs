@@ -137,7 +137,7 @@ await clickText('button', 'Send to drivers')
 await until('document.querySelector("[role=dialog]")')
 await check('the send dialog lists each driver with how the route reaches them', async () => {
   const text = await js('document.querySelector("[role=dialog]").innerText')
-  return /Send routes to 9 drivers/.test(text) && /Nextsci app/.test(text) && /Link by SMS/.test(text) && /No phone number/.test(text)
+  return /Send routes to 9 drivers/.test(text) && /Next Router app/.test(text) && /Link by SMS/.test(text) && /No phone number/.test(text)
 }, () => js('document.querySelector("[role=dialog]")?.innerText'))
 await clickText('[role=dialog] button', 'WhatsApp')
 await check('links can go by WhatsApp instead', async () => /Link by WhatsApp/.test(await js('document.querySelector("[role=dialog]").innerText')))

@@ -4,11 +4,11 @@ This guide takes a change from a clean checkout to a merged commit on `dev`.
 
 ## Set up once
 
-1. Copy the config file: `cp .env.example .env`. Set the `POSTGRES_*` values for a running PostgreSQL 17 server with the PostGIS and pgvector extensions. `docker compose up -d router-db` starts one. The user needs the `CREATEDB` permission, because the tests create a throwaway database.
+1. Copy the config file: `cp next-router/.env.example next-router/.env`. Set the `POSTGRES_*` values for a running PostgreSQL 17 server with the PostGIS and pgvector extensions. `docker compose up -d router-db` starts one. The user needs the `CREATEDB` permission, because the tests create a throwaway database.
 2. Install the GDAL, GEOS, and PROJ system libraries, which Django's GIS support loads at runtime. On Debian or Ubuntu run `sudo apt install gdal-bin`. On macOS run `brew install gdal`. With GDAL older than 3.9, `manage.py check` prints warning `gis.W001`. The warning does not fail a check, and the backend Docker image ships GDAL 3.10.
-3. Install [uv](https://docs.astral.sh/uv/): `curl -LsSf https://astral.sh/uv/install.sh | sh`. The backend runs on the Python version in `backend/.python-version` (3.14), and uv downloads it, so the system `python3` does not matter.
+3. Install [uv](https://docs.astral.sh/uv/): `curl -LsSf https://astral.sh/uv/install.sh | sh`. The backend runs on the Python version in `next-router/backend/.python-version` (3.14), and uv downloads it, so the system `python3` does not matter.
 4. Install moon from [moonrepo.dev](https://moonrepo.dev), or set up each app by hand with the commands in `AGENTS.md`.
-5. Create the master admin: `moon run backend:createsuperuser`. It creates `backend/.venv`, applies migrations, then asks for an email and password. [`docs/admin.md`](../docs/admin.md) has the other ways and how to add more accounts.
+5. Create the master admin: `moon run backend:createsuperuser`. It creates `next-router/backend/.venv`, applies migrations, then asks for an email and password. [`docs/admin.md`](../docs/admin.md) has the other ways and how to add more accounts.
 
 ## Run the apps
 
@@ -33,7 +33,7 @@ Every feature, bug fix, and chore is built in its own git worktree, then merged 
 	git worktree add -b feat/<short-name> ../Nextsci-Route-Optimization-worktrees/feat-<short-name> origin/dev
 	```
 
-	A new worktree has no `.env`, `backend/.venv`, or `node_modules`. Copy `.env` from the main checkout, then run `moon run :install` inside the worktree. If two worktrees run dev servers at the same time, give each its own ports.
+	A new worktree has no `next-router/.env`, `next-router/backend/.venv`, or `node_modules`. Copy `next-router/.env` from the main checkout, then run `moon run :install` inside the worktree. If two worktrees run dev servers at the same time, give each its own ports.
 3. **Work and commit in the worktree only.** Run one worktree per task. Never edit the same task in two worktrees, and never commit a task's work in the main checkout.
 4. **Merge into `dev` automatically when the checks pass.** Push the branch, open a pull request against `dev`, and merge it right away without waiting for review:
 
@@ -58,13 +58,13 @@ Pick every row that matches what you changed. The build passing is never enough 
 | You changed | Run | It proves |
 | --- | --- | --- |
 | Anything | `./scripts/check.sh` | Every app installs, typechecks, builds, and passes the enforced rules and the backend tests |
-| Django models, services, or endpoints | `cd backend && .venv/bin/python manage.py test` | The API behaves as the tests describe. Add a test in the app's `tests/` folder for new behavior |
-| Django imports between modules or apps | `cd backend && .venv/bin/lint-imports` | The layering and the domain order still hold |
+| Django models, services, or endpoints | `cd next-router/backend && .venv/bin/python manage.py test` | The API behaves as the tests describe. Add a test in the app's `tests/` folder for new behavior |
+| Django imports between modules or apps | `cd next-router/backend && .venv/bin/lint-imports` | The layering and the domain order still hold |
 | Dashboard sign-in, sessions, `src/features/auth/api.ts`, the routes in `src/app/router.tsx`, the sidebar shell, or any dashboard screen | `./scripts/e2e-dashboard.sh <dir>`, once with `COLOR_SCHEME=light` and once with `COLOR_SCHEME=dark` | Sign-in, wrong-password errors, reloads, token refresh, URL routing (deep links, the sign-in redirect and its same-origin check, back, reload, not-found), the sidebar (collapse, persistence, sections, phone sheet), the theme switch in the shell header, and sign-out work in Chrome against the real API server. Then `scripts/e2e/tour.mjs` opens every screen on the mock data, resets the demo data from the user menu, edits a depot and reloads, and opens the agent panel. `scripts/e2e/setup.mjs` walks manual setup with real typing: the checklist, a depot, drivers, the defaults, vehicles, and the delete rules. `scripts/e2e/stops.mjs` imports a CSV, fixes addresses, and edits stops. `scripts/e2e/routes.mjs` plans, edits the timeline, sends, and runs the live day. `scripts/e2e/assistant.mjs` walks the agent's first day on Today: describe, confirm, review the orders, plan, change a route by asking, send, and the live day. The screenshots in `<dir>` show every screen in that theme. Open them and look |
-| The dashboard mock server in `dashboard/src/api/mock/` | `cd dashboard && npm test` | CRUD, the delete rules, the planner, the import, sending, and the live clock behave as `tests/mock.test.ts` describes. Add a test there for new mock behavior |
+| The dashboard mock server in `next-router/dashboard/src/api/mock/` | `cd next-router/dashboard && npm test` | CRUD, the delete rules, the planner, the import, sending, and the live clock behave as `tests/mock.test.ts` describes. Add a test there for new mock behavior |
 | Any screen in the dashboard or the website | `node scripts/screenshot.mjs <url> <file.png> 1280` and again with `390` | The screen renders at desktop and phone width without sideways scrolling. Open the images and look at them |
 | `design.css` | Screenshots of both apps | A shared change shows up in both apps |
-| `compose.yaml` or a `Dockerfile` | `docker compose up --build` on a machine with Docker | The stack starts. If you could not run Docker, say so in the pull request |
+| `next-router/compose.yaml` or a `Dockerfile` | `docker compose up --build` in `next-router/` on a machine with Docker | The stack starts. If you could not run Docker, say so in the pull request |
 
 `scripts/e2e-dashboard.sh` creates a throwaway database and user, uses ports 8777, 5199, and 9333, and removes everything when it exits. Set `E2E_API_PORT`, `E2E_DASHBOARD_PORT`, and `E2E_CHROME_PORT` to run two copies at once, such as from two worktrees.
 

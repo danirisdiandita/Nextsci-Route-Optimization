@@ -105,12 +105,12 @@ const { nodeId } = (await send('DOM.querySelector', { nodeId: root.nodeId, selec
 await send('DOM.setFileInputFiles', { nodeId, files: [file] })
 await until('/^\\/stops\\/import\\/order_import_/.test(location.pathname)')
 await check('choosing a CSV file opens its column matching', async () => /^\/stops\/import\/order_import_/.test(await url()) && (await main()).includes('stops-e2e.csv 6 rows'), async () => `${await url()} ${await main()}`)
-const fieldOf = (column) => js(`document.querySelector('[aria-label="Nextsci field for ${column}"] [data-slot=select-value]')?.textContent.trim()`)
+const fieldOf = (column) => js(`document.querySelector('[aria-label="Next Router field for ${column}"] [data-slot=select-value]')?.textContent.trim()`)
 await check('the guessed mapping fills name, address, window, and load', async () =>
   (await fieldOf('Customer')) === 'Customer name' && (await fieldOf('Street address')) === 'Address' && (await fieldOf('Delivery time')) === 'Time window' && (await fieldOf('Boxes')) === 'Load (boxes)',
   async () => [await fieldOf('Customer'), await fieldOf('Street address'), await fieldOf('Delivery time'), await fieldOf('Boxes')].join(' | '))
 await check('an unknown header is left out', async () => (await fieldOf('Remarks')) === "Don't import", async () => await fieldOf('Remarks'))
-await pick(`document.querySelector('[aria-label="Nextsci field for Remarks"]')`, 'Notes for driver')
+await pick(`document.querySelector('[aria-label="Next Router field for Remarks"]')`, 'Notes for driver')
 await check('picking a field for a column saves the mapping', async () => (await fieldOf('Remarks')) === 'Notes for driver', async () => await fieldOf('Remarks'))
 await check('the preview lists the row it will skip', async () => (await main()).includes('Skipped: row 7 (no address)'), main)
 await shot('stops-import-mapping')

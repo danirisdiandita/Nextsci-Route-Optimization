@@ -13,16 +13,17 @@ Read `AGENTS.md` first. Then read this file, and the doc for each area that your
 5. **Turn a rule into a check.** When you write the same instruction a second time, add it to a script in `scripts/` instead, and list it in the table of enforced rules. Prose rules drift. Checks do not.
 6. **Keep the docs true in the same commit.** When you change a folder, a command, or a rule, update `AGENTS.md` and the doc here. `scripts/check-docs.sh` fails when a link breaks or a doc in this folder is not listed.
 7. **Report what you verified and how.** Say which checks ran. Say plainly what you did not test.
-8. **Never commit secrets.** Local credentials live in the gitignored `.env`.
+8. **Never commit secrets.** Local credentials live in the gitignored `next-router/.env`.
 
 ## Which doc to read
 
 | You change | Read |
 | --- | --- |
 | Anything | [`workflow.md`](workflow.md) and [`lessons.md`](lessons.md) |
-| `backend/` | [`backend.md`](backend.md) |
-| `dashboard/src/` or `frontend/src/` | [`ui.md`](ui.md), [`react.md`](react.md), and [`DESIGNS.md`](../DESIGNS.md) |
-| `mobile/` | [`mobile/AGENTS.md`](../mobile/AGENTS.md) and [`DESIGNS.md`](../DESIGNS.md) |
+| `next-router/backend/` | [`backend.md`](backend.md) |
+| `next-router/dashboard/src/` | [`ui.md`](ui.md), [`react.md`](react.md), and [`DESIGNS.md`](../DESIGNS.md) |
+| `landing-page/src/` | [`ui.md`](ui.md), [`react.md`](react.md), and [`landing-page/DESIGN.md`](../landing-page/DESIGN.md) |
+| `next-router/mobile/` | [`next-router/mobile/AGENTS.md`](../next-router/mobile/AGENTS.md) and [`DESIGNS.md`](../DESIGNS.md) |
 | Accounts or sign-in | [`backend.md`](backend.md) and [`docs/admin.md`](../docs/admin.md) |
 
 ## Enforced rules
@@ -31,13 +32,13 @@ Read `AGENTS.md` first. Then read this file, and the doc for each area that your
 
 | Rule | Check | Defined in |
 | --- | --- | --- |
-| `design.css` and `favicon.svg` are identical in the website and the dashboard | `scripts/check-design.sh` | [`ui.md`](ui.md) |
+| `favicon.svg` is identical in the website and the dashboard, and raw colors appear only in each app's token file | `scripts/check-design.sh` | [`ui.md`](ui.md) |
 | Colors come from design tokens, never raw hex | `scripts/check-design.sh` | [`ui.md`](ui.md) |
 | Apps never restyle a shared component | `scripts/check-design.sh` | [`ui.md`](ui.md) |
 | Dashboard code never reads a shadcn theme variable, and `tailwind.css` has no `:root` block | `scripts/check-design.sh` | [`ui.md`](ui.md) |
 | Custom hooks and TanStack Query only in hook folders, `fetch` only in API modules, features never import each other, shared code never imports a feature | `scripts/check-react.sh` | [`react.md`](react.md) |
-| Inside a Django app, `api` → `services`/`selectors` → `models` | `lint-imports` in `backend/` | [`backend.md`](backend.md) |
-| Django apps import only apps below them in the domain order | `lint-imports` in `backend/` | [`backend.md`](backend.md) |
+| Inside a Django app, `api` → `services`/`selectors` → `models` | `lint-imports` in `next-router/backend/` | [`backend.md`](backend.md) |
+| Django apps import only apps below them in the domain order | `lint-imports` in `next-router/backend/` | [`backend.md`](backend.md) |
 | Every doc here is indexed, and every relative link resolves | `scripts/check-docs.sh` | this file |
 
 ## Add a doc to this folder

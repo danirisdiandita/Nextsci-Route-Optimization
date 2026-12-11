@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Creates backend/apps/<name> in the standard layout and registers it.
+# Creates next-router/backend/apps/<name> in the standard layout and registers it.
 #   scripts/new-backend-app.sh <name>     name is snake_case, such as fleet or route_plans
 set -euo pipefail
 name="${1:-}"
 [[ "$name" =~ ^[a-z][a-z0-9_]*$ ]] || { echo "usage: $0 <snake_case_name>" >&2; exit 1; }
 
-backend="$(cd "$(dirname "$0")/../backend" && pwd)"
+backend="$(cd "$(dirname "$0")/../next-router/backend" && pwd)"
 cd "$backend"
 [[ -e "apps/$name" ]] && { echo "apps/$name already exists; nothing changed" >&2; exit 1; }
 python=".venv/bin/python"
-[[ -x "$python" ]] || { echo "backend/.venv is missing. Run: scripts/backend-venv.sh && backend/.venv/bin/pip install -r backend/requirements.txt" >&2; exit 1; }
+[[ -x "$python" ]] || { echo "next-router/backend/.venv is missing. Run: scripts/backend-venv.sh && next-router/backend/.venv/bin/pip install -r next-router/backend/requirements.txt" >&2; exit 1; }
 
 mkdir "apps/$name"
 "$python" manage.py startapp --template app_template "$name" "apps/$name"
@@ -31,5 +31,5 @@ insert_before("config/urls.py", "    # new-backend-app: urls above\n",
               f'    path("api/v1/{name.replace("_", "-")}/", include("apps.{name}.api.urls")),\n')
 PY
 
-echo "Created backend/apps/$name and registered it in config/settings/base.py and config/urls.py."
+echo "Created next-router/backend/apps/$name and registered it in config/settings/base.py and config/urls.py."
 echo "Its API is served under /api/v1/${name//_/-}/. Next: add models, then run .venv/bin/python manage.py makemigrations $name"

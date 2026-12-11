@@ -1,68 +1,137 @@
 <div align="center">
 
-# Nextsci Route Optimisation
+# Nextsci
 
-**Open-source route planning for delivery and field-service teams.**
+**Open-source optimisation software for operations teams.**
 
-Dispatchers plan the day on the web. The server builds efficient routes. Drivers follow them on their phones.
+Nextsci is an applied AI and optimisation studio. This repository holds the products we build in the open and the Nextsci website.
 
-[![Django](https://img.shields.io/badge/Django-6.1-092E20?logo=django&logoColor=white)](backend/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)](compose.yaml)
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](dashboard/)
-[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](dashboard/)
-[![Expo](https://img.shields.io/badge/Expo-SDK_58-000020?logo=expo&logoColor=white)](mobile/)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](#contribute)
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [Develop without Docker](#develop-without-docker) · [Contribute](#contribute) · [Roadmap](#roadmap)
+[Products](#products) · [Get started](#get-started) · [Next Router](#next-router) · [Website](#website) · [Add a product](#add-a-product) · [Contribute](#contribute)
 
 </div>
 
 ---
 
-> [!NOTE]
-> The project is at an early stage. The apps run and talk to PostgreSQL, and the dashboard has a sign-in screen, but no routing features exist yet. You can still shape the core design, so now is a good time to join.
+## Products
 
-## Why this project exists
+Each product lives in its own top-level folder with everything it needs to run: its apps, its database image, its `compose.yaml`, and its config. You can run, deploy, or delete one product without touching another.
 
-Teams that deliver parcels, service equipment, or visit customers must answer the same question every morning. Which driver visits which stop, in what order, inside each customer's time window? Commercial tools answer it well, but they are closed and charge per driver.
+| Product | Folder | What it does | Status |
+| --- | --- | --- | --- |
+| Next Router | [`next-router/`](next-router/) | Route planning for delivery and field-service teams. Dispatchers plan on the web, a solver builds the routes, and drivers follow them on their phones. | Early. See [Status](#status). |
+| Next Scheduler | `next-scheduler/` | Planned. | Not started. |
+| Nextsci website | [`landing-page/`](landing-page/) | The studio's public site: landing page, terms, and privacy policy. It is not part of any product deployment. | Deploys to Railway from `main`. |
 
-Nextsci Route Optimisation gives you the same workflow as open source software that you can host yourself:
+## Repository layout
+
+```text
+.
+├── next-router/              Next Router: everything it needs to run
+│   ├── backend/              Django API server
+│   ├── dashboard/            React dashboard for dispatchers
+│   ├── mobile/               Expo driver app
+│   ├── db/                   PostgreSQL image with pgvector and PostGIS
+│   ├── compose.yaml          The whole product in Docker
+│   └── .env.example          Every Next Router config variable
+├── landing-page/             Nextsci website (Vite + React, prerendered)
+├── scripts/                  Checks and end-to-end tests for every product
+├── docs/                     Operator guides, such as creating the first admin
+├── .agents/                  Topic guides for AI coding agents
+├── .moon/                    moon task runner workspace
+├── AGENTS.md                 Commands and conventions for people and agents
+├── DESIGNS.md                Design system for the product apps
+└── landing-page/DESIGN.md    Design system for the website
+```
+
+Every app keeps its own dependencies and lockfile. There is no root package manager. [moon](https://moonrepo.dev) runs tasks across the apps.
+
+## Get started
+
+You need:
+
+- [moon](https://moonrepo.dev) to run tasks across apps.
+- Node.js 22 (`.prototools` pins the exact version for moon).
+- [uv](https://docs.astral.sh/uv/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`), which installs Python 3.14 for the Next Router API.
+- The GDAL library (`sudo apt install gdal-bin` on Debian or Ubuntu, `brew install gdal` on macOS).
+- [Docker](https://docs.docker.com/get-docker/) with Compose, for the Next Router database.
+- The Android SDK with an emulator (Android Studio installs both) and JDK 17, for the driver app. `ANDROID_HOME` must point at the SDK.
+
+Then pick what to run. Each command installs what its apps need first.
+
+| Command | Starts |
+| --- | --- |
+| `moon run router:dev` | All of Next Router: its database, API, dashboard, and the driver app on Android |
+| `moon run landing-page:dev` | The website |
+| `moon run :dev` | Everything above |
+
+| App | Address |
+| --- | --- |
+| Website | http://localhost:5173 |
+| Next Router dashboard | http://localhost:5174 |
+| Next Router API | http://localhost:8000 |
+| Next Router Metro (driver app bundler) | port 8081 |
+| Next Router PostgreSQL | `localhost:${POSTGRES_HOST_PORT}`, 5432 by default |
+
+Before your first Next Router run, create its config file: `cp next-router/.env.example next-router/.env`. Every variable is described in that file.
+
+## Next Router
+
+Teams that deliver parcels, service equipment, or visit customers answer the same question every morning. Which driver visits which stop, in what order, inside each customer's time window? Commercial tools answer it well, but they are closed and charge per driver. Next Router gives the same workflow as software you host yourself:
 
 - Import the day's orders and stops.
 - Describe your fleet, with vehicle capacities and driver shifts.
 - Let the solver assign stops to drivers and order each route.
 - Send each route to the driver's phone and follow progress live.
 
-## Architecture
-
-The project is a monorepo of independent apps. Each app has its own dependencies and lockfile. A self-hosted deployment runs the API server, the dashboard, and PostgreSQL. The driver app runs on phones. The project website is separate and is not part of a deployment.
-
 ```mermaid
 flowchart LR
-	D["Dashboard<br/>dashboard/"] -->|HTTP API| B["API server<br/>backend/"]
-	M["Driver mobile app<br/>mobile/"] -->|HTTP API| B
-	B --> P[("PostgreSQL")]
+	D["Dashboard<br/>next-router/dashboard/"] -->|HTTP API| B["API server<br/>next-router/backend/"]
+	M["Driver app<br/>next-router/mobile/"] -->|HTTP API| B
+	B --> P[("PostgreSQL<br/>next-router/db/")]
 ```
 
-| App | Path | Stack | Dev URL |
+| App | Path | Stack |
+| --- | --- | --- |
+| API server | [`next-router/backend/`](next-router/backend/) | Django 6.1, Python 3.14, PostGIS through GeoDjango |
+| Dashboard | [`next-router/dashboard/`](next-router/dashboard/) | React 19, TypeScript, Vite 8, TanStack Router and Query, shadcn/ui |
+| Driver app | [`next-router/mobile/`](next-router/mobile/) | Expo SDK 58, React Native, Expo Router |
+| Database | [`next-router/db/`](next-router/db/) | PostgreSQL 17 with pgvector and PostGIS |
+
+### Status
+
+> [!NOTE]
+> Next Router is at an early stage. You can still shape its core design, so now is a good time to join.
+
+The dashboard already runs the whole dispatcher workflow, but on an in-browser mock server that keeps every table in localStorage. The API server has only accounts and sign-in so far. The driver app is the Expo starter.
+
+| Feature | Dashboard (mock data) | API server | Driver app |
 | --- | --- | --- | --- |
-| API server | [`backend/`](backend/) | Django 6.1, Python 3.14, psycopg 3 | http://localhost:8000 |
-| Dashboard for dispatchers | [`dashboard/`](dashboard/) | React 19, TypeScript, Vite 8 | http://localhost:5174 |
-| Driver mobile app | [`mobile/`](mobile/) | Expo SDK 58, React Native, Expo Router | Metro on port 8081 |
-| Database | [`compose.yaml`](compose.yaml) | PostgreSQL 17, pgvector, PostGIS | `localhost:5432` |
+| Sign-in | Yes, against the API | Yes | No |
+| Depots, vehicles, drivers, and stops | Yes | No | No |
+| Stop import from CSV, with address review | Yes | No | No |
+| Route solver for capacity and time windows | Yes, a simple deterministic planner | No | No |
+| Map and timeline to plan and edit routes | Yes | No | No |
+| Send routes to drivers, follow the live day | Yes, simulated | No | No |
+| Dispatch agent that sets up and runs the day | Yes, rule-based | No | No |
+| Route list and turn-by-turn handoff | No | No | No |
+| Proof of delivery with photos and signatures | No | No | No |
 
-## Quick start
+The next big step is moving the dashboard's mock tables to real API endpoints. [`.agents/react.md`](.agents/react.md) describes how a mock call moves to the backend.
 
-You need [Docker](https://docs.docker.com/get-docker/) with Compose. The stack starts all four services and applies database migrations.
+### Run it in Docker
 
-1. Clone the repository.
+This runs every Next Router service in containers and needs nothing but Docker.
+
+1. Clone the repository and enter the product folder.
 
 	```bash
 	git clone https://github.com/danirisdiandita/Nextsci-Route-Optimization.git
-	cd Nextsci-Route-Optimization
+	cd Nextsci-Route-Optimization/next-router
 	```
 
-2. Create your local config file. Every variable is described in [`.env.example`](.env.example).
+2. Create the config file.
 
 	```bash
 	cp .env.example .env
@@ -80,94 +149,94 @@ You need [Docker](https://docs.docker.com/get-docker/) with Compose. The stack s
 	docker compose exec router-backend python manage.py createsuperuser
 	```
 
-5. Open http://localhost:5174 and sign in with that email address and password. To add accounts for your team, follow [Create the master admin and sign in](docs/admin.md).
+5. Open http://localhost:5174 and sign in. To add accounts for your team, follow [Create the master admin and sign in](docs/admin.md).
 
 > [!TIP]
-> To open the mobile app in Expo Go on your phone, set `HOST_LAN_IP` in `.env` to your computer's LAN address, such as `192.168.1.20`. Then scan the QR code in the `mobile` service logs.
+> To open the driver app in Expo Go on your phone, set `HOST_LAN_IP` in `next-router/.env` to your computer's LAN address, such as `192.168.1.20`. Then scan the QR code in the `router-mobile` service logs.
 
 > [!WARNING]
-> If PostgreSQL already runs on your computer, port 5432 is taken. Set `POSTGRES_HOST_PORT=5433` in `.env` before you start the stack.
+> If PostgreSQL already runs on your computer, port 5432 is taken. Set `POSTGRES_HOST_PORT=5433` in `next-router/.env` before you start the stack.
 
-## Develop without Docker
+### Run it without Docker
 
-Run each app directly when you want faster reloads or a debugger. You need [uv](https://docs.astral.sh/uv/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`), which installs Python 3.14 for you, Node.js 22, a running PostgreSQL 17 server with the PostGIS and pgvector extensions, and the GDAL library (`sudo apt install gdal-bin` on Debian or Ubuntu, `brew install gdal` on macOS).
-
-With [moon](https://moonrepo.dev) installed, one command installs what each app needs and starts the API server, the dashboard, and the website:
-
-```bash
-moon run :dev
-```
-
-The API server runs on http://localhost:8000, the dashboard on http://localhost:5174, and the website on http://localhost:5173. Before you first sign in, create the master admin. The task applies migrations first, then asks for an email address and a password:
+Use this for faster reloads and a debugger. `moon run router:dev` starts the database container and runs the API and the dashboard on your machine. For the driver app it runs `expo run:android`, which generates `next-router/mobile/android/`, builds a debug APK, starts your first Android emulator if no device is connected, installs the app, and serves it from Metro. The first build takes a few minutes. Later runs reuse the Gradle cache. Before you first sign in, create the master admin. The task applies migrations first, then asks for an email address and a password:
 
 ```bash
 moon run backend:createsuperuser
 ```
 
-To run one app at a time instead, follow the steps below.
+> [!NOTE]
+> The driver app task fails, and stops `router:dev` with it, when no Android device or emulator is available. To use Expo Go on a phone instead, run `cd next-router/mobile && npx expo start` in its own terminal and scan its QR code.
+
+To run one app at a time, use the steps below.
 
 <details>
-<summary><strong>API server</strong> (<code>backend/</code>)</summary>
+<summary><strong>API server</strong> (<code>next-router/backend/</code>)</summary>
 
-1. Copy `.env.example` to `.env` in the repository root. Set the `POSTGRES_*` values for your PostgreSQL server.
-2. Create the database named in `POSTGRES_DB`, if it does not exist.
-
-	```bash
-	createdb -h localhost -U postgres nextsci
-	```
-
-3. Install the dependencies and run the server.
+1. Set the `POSTGRES_*` values in `next-router/.env` for your PostgreSQL server. `docker compose up -d router-db`, run in `next-router/`, starts one.
+2. Install the dependencies and run the server.
 
 	```bash
 	scripts/backend-venv.sh
-	cd backend
+	cd next-router/backend
 	.venv/bin/pip install -r requirements.txt
 	.venv/bin/python manage.py migrate
 	.venv/bin/python manage.py runserver
 	```
 
-Django reads its settings from environment variables. For local runs, it loads them from the root `.env` file. Variables that are already set in the environment take priority.
+Django reads its settings from environment variables. For local runs, it loads them from `next-router/.env`. Variables already set in the environment take priority.
 
 </details>
 
 <details>
-<summary><strong>Dashboard</strong> (<code>dashboard/</code>)</summary>
+<summary><strong>Dashboard</strong> (<code>next-router/dashboard/</code>)</summary>
 
 ```bash
-cd dashboard
+cd next-router/dashboard
 npm install
 npm run dev
 ```
 
-The dashboard runs on http://localhost:5174. It sends `/api` requests to the API server at http://localhost:8000. Set `API_PROXY_TARGET` to use another address.
+The dashboard runs on http://localhost:5174 and sends `/api` requests to http://localhost:8000. Set `API_PROXY_TARGET` to use another address. `npm test` runs the mock server tests.
 
 </details>
 
 <details>
-<summary><strong>Project website</strong> (<code>frontend/</code>)</summary>
-
-The public website with the landing page. Self-hosted deployments do not need it.
+<summary><strong>Driver app</strong> (<code>next-router/mobile/</code>)</summary>
 
 ```bash
-cd frontend
+cd next-router/mobile
 npm install
-npm run dev
+npm run android    # builds and installs the app on an emulator or a connected device
 ```
+
+`npx expo start` serves the app to Expo Go instead, without a native build.
+
+Install new packages with `npx expo install <package>`, not `npm install`, so versions match the SDK. Read [`next-router/mobile/AGENTS.md`](next-router/mobile/AGENTS.md) before you change native configuration.
 
 </details>
 
-<details>
-<summary><strong>Driver mobile app</strong> (<code>mobile/</code>)</summary>
+## Website
+
+[`landing-page/`](landing-page/) is the Nextsci website: the landing page, the terms of service, and the privacy policy. It has its own design system in [`landing-page/DESIGN.md`](landing-page/DESIGN.md), and all of its copy lives in `landing-page/src/landing/content.ts`.
 
 ```bash
-cd mobile
+cd landing-page
 npm install
-npx expo start
+npm run dev      # http://localhost:5173
+npm run build    # prerenders every page into dist/
 ```
 
-Install new packages with `npx expo install <package>`, not `npm install`. The Expo command picks versions that match the SDK. Read [`mobile/AGENTS.md`](mobile/AGENTS.md) before you change native configuration.
+Set `SITE_URL` at build time to add canonical URLs and a `sitemap.xml`. The `Dockerfile` serves the built site with nginx. Pushes to `main` that touch `landing-page/` deploy it to Railway through [`.github/workflows/landing-railway.yml`](.github/workflows/landing-railway.yml).
 
-</details>
+## Add a product
+
+A new product, such as `next-scheduler/`, follows the shape of `next-router/`:
+
+1. Create the folder with its apps, and a `compose.yaml` and `.env.example` if it needs services.
+2. Register each app as a moon project in [`.moon/workspace.yml`](.moon/workspace.yml), and add a project at the product folder whose `dev` task depends on every app's `dev` task. `next-router/moon.yml` is the example.
+3. Add the product's apps to `scripts/check.sh`.
+4. Describe the folder and its commands in [`AGENTS.md`](AGENTS.md), and add a row to the [Products](#products) table.
 
 ## Contribute
 
@@ -183,15 +252,13 @@ We welcome code, documentation, bug reports, and design feedback. Look for issue
 	```
 
 2. Make your change in small, focused commits.
-3. Run the full check. It installs, typechecks, and builds every app, and lints the dashboard and the website.
+3. Run the full check. It installs, lints, typechecks, tests, and builds every app, and enforces the design, React layout, and docs rules.
 
 	```bash
 	./scripts/check.sh
 	```
 
 4. Push your branch and open a pull request against `dev`, not `main`.
-
-### Branches
 
 | Branch | Purpose |
 | --- | --- |
@@ -202,41 +269,12 @@ We welcome code, documentation, bug reports, and design feedback. Look for issue
 
 - Keep each pull request to one change. Split unrelated fixes into separate pull requests.
 - Add or update tests when you change behavior.
-- Never commit secrets. The `.env` file is ignored by git, so keep credentials there.
+- Never commit secrets. Each product's `.env` is ignored by git, so keep credentials there.
 - Describe new commands and folders in [`AGENTS.md`](AGENTS.md). AI coding agents and people both read it.
 
 ### Use AI coding agents
 
-The repository includes instructions for AI coding agents. [`AGENTS.md`](AGENTS.md) describes the layout and commands, and [`CLAUDE.md`](CLAUDE.md) loads it for Claude Code. Put longer topic guides in [`.agents/`](.agents/) and link them from `AGENTS.md`.
-
-## Project layout
-
-```text
-.
-├── backend/          Django API server (config/ is the project package)
-├── dashboard/        Vite + React dashboard that self-hosters deploy
-├── frontend/         Project website with the landing page
-├── mobile/           Expo driver app (routes live in src/app/)
-├── scripts/
-│   └── check.sh      Typecheck and build every app
-├── .agents/          Topic guides for AI coding agents
-├── compose.yaml      Full development stack
-├── .env.example      Every configuration variable
-└── AGENTS.md         Commands and conventions for contributors and agents
-```
-
-## Roadmap
-
-The items below are planned. None of them exist yet. Comment on an item's issue, or open one, if you want to work on it.
-
-- [ ] Data model for depots, vehicles, drivers, shifts, and stops with time windows
-- [ ] REST API for that data model
-- [ ] Order import from CSV files
-- [ ] Route solver for capacity and time-window constraints
-- [ ] Map view to plan and edit routes in the dispatcher web app
-- [ ] Route list and turn-by-turn handoff in the driver mobile app
-- [ ] Proof of delivery with photos and signatures
-- [ ] Live driver location on the dispatcher map
+[`AGENTS.md`](AGENTS.md) describes the layout and commands, and [`CLAUDE.md`](CLAUDE.md) loads it for Claude Code. Longer topic guides live in [`.agents/`](.agents/): start with [`.agents/README.md`](.agents/README.md).
 
 ## License
 

@@ -7,7 +7,7 @@ echo "== docs"
 "$root/scripts/check-docs.sh"
 
 echo "== backend"
-cd "$root/backend"
+cd "$root/next-router/backend"
 "$root/scripts/backend-venv.sh"
 .venv/bin/pip install -q -r requirements-dev.txt
 .venv/bin/python manage.py check
@@ -15,14 +15,14 @@ cd "$root/backend"
 .venv/bin/lint-imports --no-cache
 .venv/bin/python manage.py test
 
-echo "== frontend"
-cd "$root/frontend"
+echo "== landing-page"
+cd "$root/landing-page"
 npm ci --no-fund --no-audit
 npm run lint
 npm run build
 
 echo "== dashboard"
-cd "$root/dashboard"
+cd "$root/next-router/dashboard"
 npm ci --no-fund --no-audit
 npm run lint
 npm run build
@@ -31,7 +31,7 @@ npm test
 "$root/scripts/check-react.sh"
 
 echo "== mobile"
-cd "$root/mobile"
+cd "$root/next-router/mobile"
 npm ci --no-fund --no-audit
 # expo start normally writes this gitignored file; typecheck needs it on a fresh clone.
 [ -f expo-env.d.ts ] || printf '/// <reference types="expo/types" />\n' > expo-env.d.ts

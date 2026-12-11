@@ -1,0 +1,394 @@
+/* The website's design tokens and base styles. landing-page/DESIGN.md describes them.
+   This is the only file in landing-page/src that may hold raw colors. */
+
+:root {
+  --font-display: 'Geist', 'Hanken Grotesk', 'Inter Tight', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ink: #0f100d;
+  --ink-800: #1c1d1a;
+  --ink-700: #2a2b27;
+  --grey-500: #63625b;
+  --grey-400: #9a988f;
+  --paper: #f6f4ef;
+  --paper-2: #ece9e1;
+  --white: #ffffff;
+  --signal: #ff5a1f;
+  --signal-hover: #ff7442;
+  --code-text: #e8e6df;
+
+  --signal-soft: rgba(255, 90, 31, 0.16);
+  --white-70: rgba(255, 255, 255, 0.7);
+  --white-55: rgba(255, 255, 255, 0.55);
+  --white-35: rgba(255, 255, 255, 0.35);
+  --white-18: rgba(255, 255, 255, 0.18);
+  --white-10: rgba(255, 255, 255, 0.1);
+  --white-06: rgba(255, 255, 255, 0.06);
+  --ink-15: rgba(15, 16, 13, 0.15);
+  --ink-10: rgba(15, 16, 13, 0.1);
+
+  --bg: var(--paper);
+  --text: var(--ink-800);
+  --text-muted: var(--grey-500);
+  --text-on-ink: var(--paper);
+  --border: var(--ink-10);
+
+  --radius-s: 4px;
+
+  --gutter: 40px;
+  --section-y: 128px;
+
+  color-scheme: light;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --gutter: 20px;
+    --section-y: 80px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 17px/1.5 var(--font-body);
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+  transition: opacity 150ms ease-out;
+}
+
+a:hover {
+  opacity: 0.8;
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+/* Layout */
+
+.gut {
+  padding-left: var(--gutter);
+  padding-right: var(--gutter);
+}
+
+/* A map grid on ink: 48px squares. */
+.ink-grid {
+  background-color: var(--ink);
+  background-image:
+    linear-gradient(var(--white-06) 1px, transparent 1px),
+    linear-gradient(90deg, var(--white-06) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: -1px -1px;
+}
+
+/* Type scale. Display text is Geist 500 with moderate negative tracking. */
+
+.display-xl {
+  font: 500 72px/1.02 var(--font-display);
+  letter-spacing: -0.04em;
+}
+
+.display-l {
+  font: 500 48px/1.05 var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+.display-m {
+  font: 500 40px/1.1 var(--font-display);
+  letter-spacing: -0.032em;
+}
+
+.display-s {
+  font: 500 24px/1.2 var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.heading-xs {
+  font: 500 20px/1.2 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.body-l {
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.body-s {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.caption {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.mono-tag {
+  font: 400 12px/1 var(--font-mono);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.signal-tag {
+  color: var(--signal);
+}
+
+@media (max-width: 760px) {
+  .display-xl {
+    font-size: 44px;
+  }
+
+  .display-l {
+    font-size: 32px;
+  }
+
+  .display-m {
+    font-size: 30px;
+  }
+
+  .display-s {
+    font-size: 21px;
+  }
+}
+
+/* Buttons. Squared, 4px radius. Signal is the main action everywhere. */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out;
+}
+
+.btn:hover {
+  opacity: 1;
+}
+
+.btn-sm {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.btn-signal {
+  background: var(--signal);
+  color: var(--ink);
+}
+
+.btn-signal:hover {
+  background: var(--signal-hover);
+}
+
+.btn-ink {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.btn-ink:hover {
+  background: var(--ink-700);
+}
+
+.btn-ghost-light {
+  border-color: var(--white-35);
+  color: var(--white);
+}
+
+.btn-ghost-light:hover {
+  border-color: var(--white-70);
+}
+
+.btn-ghost-dark {
+  border-color: var(--ink-15);
+  color: var(--ink);
+}
+
+.btn-ghost-dark:hover {
+  border-color: var(--ink);
+}
+
+/* Announcement bar, nav, and footer: on every page. */
+
+.announcement {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--white-10);
+}
+
+.announcement::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--signal);
+}
+
+.announcement a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nav {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+
+.nav-light {
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 22px/1 var(--font-display);
+  letter-spacing: -0.04em;
+}
+
+.nav-links {
+  display: flex;
+  gap: 26px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.nav-media .nav-links {
+  color: var(--white-70);
+}
+
+@media (max-width: 760px) {
+  .nav-links {
+    display: none;
+  }
+}
+
+.footer {
+  padding-top: 96px;
+  padding-bottom: 40px;
+  border-top: 1px solid var(--border);
+}
+
+.footer-cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: 96px;
+}
+
+.footer-cta h2 {
+  max-width: 660px;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 32px;
+  font-size: 14px;
+}
+
+.footer-wordmark {
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+
+.footer-tagline,
+.footer-heading,
+.footer-note {
+  color: var(--text-muted);
+}
+
+.footer-tagline {
+  line-height: 1.5;
+}
+
+.footer-heading {
+  margin: 0 0 4px;
+}
+
+.footer-grid ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  line-height: 2;
+}
+
+.footer-note {
+  margin-top: 64px;
+}
+
+@media (max-width: 760px) {
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
