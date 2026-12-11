@@ -28,7 +28,9 @@ Every feature, bug fix, and chore is built in its own git worktree, then merged 
 
 **Agents never push and never open pull requests.** The maintainer reviews the local `dev` and pushes it by hand. Every merge and every conflict fix happens in the local `dev` in the main checkout.
 
-1. **Start from the local `dev`.** In the main checkout, run `git switch dev`, then `git fetch origin && git pull --ff-only origin dev` to take in anything the maintainer pushed. If the pull refuses because the two have diverged, stop and ask. The local `dev` may hold merges that are not pushed yet, so branch from it, never from `origin/dev`.
+**The local `dev` is always the latest version, and `dev` is the default local branch.** The main checkout stays on `dev` at all times: other branches live only in worktrees, and anything that switches the main checkout away switches it back. `origin/dev` can only lag behind the local `dev`, so never pull, reset, or rebase the local `dev` to match it.
+
+1. **Start from the local `dev`.** Check that the main checkout is on `dev` with `git branch --show-current`, and branch from it, never from `origin/dev`. Do not pull. If `git fetch origin && git log dev..origin/dev` shows commits the local `dev` lacks, someone pushed from elsewhere: stop and ask.
 2. **Create a worktree for the task.** Name the branch `feat/<short-name>`, `fix/<short-name>`, or `chore/<short-name>`, and put the worktree next to the repository, not inside it:
 
 	```bash

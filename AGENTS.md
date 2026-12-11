@@ -102,7 +102,7 @@ Mobile (`cd next-router/mobile`):
 
 The rules for every change are in `.agents/README.md`. In short:
 
-- Merge finished work into the local `dev` and resolve conflicts there. Never push and never open a pull request: the maintainer pushes `dev` by hand (`.agents/workflow.md`, Branches and commits).
+- The local `dev` is always the latest version and the default branch: keep the main checkout on it, and never pull, reset, or rebase it to match `origin/dev`. Merge finished work into the local `dev` and resolve conflicts there. Never push and never open a pull request: the maintainer pushes `dev` by hand (`.agents/workflow.md`, Branches and commits).
 - Keep changes small and focused; don't add unrelated refactors.
 - Add or update tests alongside behaviour changes.
 - Don't commit secrets, credentials, or large data files.
