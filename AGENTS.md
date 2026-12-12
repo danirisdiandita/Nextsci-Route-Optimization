@@ -45,13 +45,15 @@ Next Router is the open-source route planning and optimisation platform by Nexts
 - `docs/admin.md` — how-to for creating the master admin (Django superuser), signing in to the dashboard, and adding accounts. Update it when account or sign-in behavior changes.
 - `AGENTS.md` — this file; the single source of truth for agent instructions
 - `CLAUDE.md` — imports this file for Claude Code
-- `.agents/` — agent rules, workflow, and lessons; index in `.agents/README.md`
+- `.agents/` — agent rules, workflow, and lessons; index in `.agents/README.md`. Every agent reads all of it before any task
+- `plan/` — gitignored, local to each person's main checkout: every task's plan and progress, kept by the rule in `.agents/plan.md`
 
 ## Agent docs
 
-Detailed guidance lives in `.agents/`. Start with [.agents/README.md](.agents/README.md): it holds the rules for every change, says which doc covers which area, and lists every enforced check. Read the relevant file before working in that area:
+Detailed guidance lives in `.agents/`. **Read every file in `.agents/` before you start any task**, whatever its area. Start with [.agents/README.md](.agents/README.md): it holds the rules for every change, says which doc covers which area, and lists every enforced check. The files:
 
 - [.agents/workflow.md](.agents/workflow.md) — set up, run the apps, branch and commit, and verify each kind of change. Read it before your first change.
+- [.agents/plan.md](.agents/plan.md) — plan every task in the gitignored `plan/` folder: the task in `plan/todo/`, its numbered steps in `plan/steps/`, finished steps in `plan/steps-done/`, and the finished task in `plan/done/`. Do it for every task.
 - [.agents/lessons.md](.agents/lessons.md) — mistakes this project already made, with the symptom, the cause, and the fix. Read the section for your area.
 - [DESIGNS.md](DESIGNS.md) — the dashboard and driver app design system: colors, type, and components. Read it before any UI work in `next-router/dashboard/` or `next-router/mobile/`.
 - [landing-page/DESIGN.md](landing-page/DESIGN.md) — the website design system: ink, paper, and one signal orange, Geist type, squared buttons, and each landing section. Read it before any UI work in `landing-page/`.
@@ -103,6 +105,7 @@ Mobile (`cd next-router/mobile`):
 The rules for every change are in `.agents/README.md`. In short:
 
 - The local `dev` is always the latest version and the default branch: keep the main checkout on it, and never pull, reset, or rebase it to match `origin/dev`. Merge finished work into the local `dev` and resolve conflicts there. Never push and never open a pull request: the maintainer pushes `dev` by hand (`.agents/workflow.md`, Branches and commits).
+- Plan every task in `plan/` (`.agents/plan.md`): todo, steps, steps-done, done.
 - Keep changes small and focused; don't add unrelated refactors.
 - Add or update tests alongside behaviour changes.
 - Don't commit secrets, credentials, or large data files.
