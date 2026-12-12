@@ -10,6 +10,9 @@ export type Messages<T> = Record<Locale, T>
 
 export const localeNames: Record<Locale, string> = { en: 'English', id: 'Bahasa Indonesia' }
 
+/** Each locale's flag, in public/flags/. The website ships the same files. */
+export const flagSrc = (locale: Locale) => `/flags/${locale}.svg`
+
 /** The BCP 47 tag that Intl and toLocale* calls format dates and numbers with. */
 export const intlLocale: Record<Locale, string> = { en: 'en-GB', id: 'id-ID' }
 

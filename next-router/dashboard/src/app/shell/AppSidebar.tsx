@@ -117,7 +117,9 @@ function UserMenu({ user }: { user: User }) {
             {/* The header hides its language switch on phones, so the menu offers it there too. */}
             <DropdownMenuGroup className="sm:hidden">
               <DropdownMenuLabel>{t.language}</DropdownMenuLabel>
-              <LanguageToggle className="px-1.5 pb-1.5" />
+              <div className="px-1.5 pb-1.5">
+                <LanguageToggle className="w-full" />
+              </div>
             </DropdownMenuGroup>
             <DropdownMenuSeparator className="sm:hidden" />
             <DropdownMenuGroup>

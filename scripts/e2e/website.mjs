@@ -2,7 +2,7 @@
 // End-to-end test of the project website in a running build or dev server.
 //   node scripts/e2e/website.mjs <url>      e.g. http://localhost:5173
 // Checks the home page, its animated hero, its industry tabs and story rail, the legal pages, and the Indonesian pages
-// under /id/ with the language switch. Exits 1 if any check fails.
+// under /id/ with the language menu and the saved language choice. Exits 1 if any check fails.
 // Set CHROME to the browser binary if it is not in the default location.
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -112,10 +112,27 @@ try {
     }
     return false
   }
-  const follow = async (selector, path) => {
-    await evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`)
+  // Picks a language the way a visitor does: open the menu, then click the link, which only works once it shows.
+  const pick = async (locale, path) => {
+    await evaluate(`document.querySelector('.lang-menu summary').click()`)
+    const shown = await until(`document.querySelector('.lang-menu a[hreflang="${locale}"]').checkVisibility()`, 2000)
+    if (!shown) return false
+    await evaluate(`document.querySelector('.lang-menu a[hreflang="${locale}"]').click()`)
     return until(`location.pathname === ${JSON.stringify(path)}`)
   }
+  const menu = () =>
+    evaluate(`JSON.stringify({
+      open: document.querySelector('.lang-menu details').open,
+      summary: document.querySelector('.lang-menu summary').textContent,
+      flags: [...document.querySelectorAll('.lang-menu img')].map((i) => i.complete && i.naturalWidth > 0),
+      links: [...document.querySelectorAll('.lang-menu a')].filter((a) => a.checkVisibility()).map((a) => a.textContent),
+      current: document.querySelector('.lang-menu [aria-current="page"]')?.getAttribute('hreflang') ?? null,
+    })`).then(JSON.parse)
+  const pressAt = async (x, y) => {
+    for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
+    await sleep(200)
+  }
+  const saved = () => evaluate(`JSON.parse(localStorage.getItem('nextsci.locale'))?.state?.locale ?? null`)
   const sitePaths = (selector) => evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].map((a) => a.getAttribute('href')).filter((h) => h.startsWith('/'))`)
 
   await open('/id/')
@@ -135,23 +152,56 @@ try {
   const anchored = await until(`location.pathname === '/id/' && location.hash === '#services'`)
   check('a nav anchor on /id/ stays on /id/', anchored, await evaluate('location.href'))
 
-  check('the language switch goes from /id/ to /', await follow('.lang-switch a[hreflang="en"]', '/'), await evaluate('location.pathname'))
-  const enLang = await evaluate('document.documentElement.lang')
-  const current = await evaluate(`document.querySelector('.lang-switch [aria-current]')?.textContent`)
-  check('/ is English and its switch marks EN', enLang === 'en' && current === 'EN', { enLang, current })
-  check('the language switch goes back to /id/', await follow('.lang-switch a[hreflang="id"]', '/id/'), await evaluate('location.pathname'))
+  const closed = await menu()
+  check('the language menu starts closed and shows the current language and its flag', !closed.open && closed.summary === 'ID' && closed.links.length === 0 && closed.flags.every(Boolean), closed)
+  await evaluate(`document.querySelector('.lang-menu summary').click()`)
+  const opened = await menu()
+  check('the language menu opens to each language with its flag', opened.open && JSON.stringify(opened.links) === '["English","Bahasa Indonesia"]' && opened.flags.length === 3 && opened.flags.every(Boolean), opened)
+  check('the language menu marks the current language', opened.current === 'id', opened.current)
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+  await sleep(200)
+  check('Escape closes the language menu', !(await menu()).open, await menu())
+  await evaluate(`document.querySelector('.lang-menu summary').click()`)
+  await pressAt(5, 400)
+  check('pressing outside closes the language menu', !(await menu()).open, await menu())
+  check('nothing is saved before a visitor picks a language', (await saved()) === null, await saved())
+
+  const html = await fetch(origin + '/').then((r) => r.text())
+  if (html.includes('class="lang-menu"')) {
+    check('the prerendered page links to each language without JavaScript', /<details>.*<a href="\/id\/" hreflang="id"/is.test(html), null)
+  } else console.log('skip the prerendered menu check: this server does not prerender (a dev server)')
+
+  check('picking English goes from /id/ to /', await pick('en', '/'), await evaluate('location.pathname'))
+  check('picking a language saves it', (await saved()) === 'en', await saved())
+  const enMenu = await menu()
+  check('/ is English and its menu shows EN', (await evaluate('document.documentElement.lang')) === 'en' && enMenu.summary === 'EN' && enMenu.current === 'en', enMenu)
+  check('picking Indonesian goes back to /id/', await pick('id', '/id/'), await evaluate('location.pathname'))
+  check('picking Indonesian saves it', (await saved()) === 'id', await saved())
+
+  await open('/')
+  check('a saved Indonesian choice sends / to /id/', await until(`location.pathname === '/id/'`), await evaluate('location.pathname'))
+  await open('/terms/#top')
+  check('a saved Indonesian choice sends /terms/ to /id/terms/ and keeps the fragment', await until(`location.pathname === '/id/terms/' && location.hash === '#top'`), await evaluate('location.href'))
+  await open('/en/')
+  check('/en/ names English, so it stays put with Indonesian saved', (await evaluate('location.pathname')) === '/en/' && (await evaluate('document.documentElement.lang')) === 'en', await evaluate('location.pathname'))
 
   await open('/id/terms/')
   const idTerms = await text('h1')
   check('/id/terms/ shows Ketentuan layanan', idTerms === 'Ketentuan layanan', idTerms)
-  check('the switch on /id/terms/ opens /terms/', await follow('.lang-switch a[hreflang="en"]', '/terms/'), await evaluate('location.pathname'))
+  check('the menu on /id/terms/ opens /terms/', await pick('en', '/terms/'), await evaluate('location.pathname'))
+  await open('/')
+  check('after picking English, / stays English', (await evaluate('location.pathname')) === '/' && (await evaluate('document.documentElement.lang')) === 'en', await evaluate('location.pathname'))
 
   await open('/en/privacy/')
   const alias = { lang: await evaluate('document.documentElement.lang'), h1: await text('h1') }
   check('/en/privacy/ serves the English page', alias.lang === 'en' && alias.h1 === 'Privacy policy', alias)
-  check('the switch on /en/privacy/ opens /id/privacy/', await follow('.lang-switch a[hreflang="id"]', '/id/privacy/'), await evaluate('location.pathname'))
+  check('the menu on /en/privacy/ opens /id/privacy/', await pick('id', '/id/privacy/'), await evaluate('location.pathname'))
   const idPrivacy = await text('h1')
   check('/id/privacy/ shows Kebijakan privasi', idPrivacy === 'Kebijakan privasi', idPrivacy)
+
+  await evaluate(`localStorage.setItem('nextsci.locale', '{"state":{"locale":"fr"},"version":0}')`)
+  await open('/')
+  check('an invalid saved language leaves / in English', (await evaluate('location.pathname')) === '/', await evaluate('location.pathname'))
 
   check('no errors in the console', errors.length === 0, errors)
   await send('Browser.close')

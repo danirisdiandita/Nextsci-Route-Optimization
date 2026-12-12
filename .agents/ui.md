@@ -1,6 +1,6 @@
 # UI rules for the website and the dashboard
 
-`next-router/dashboard/` (the app that self-hosters deploy) and `landing-page/` (the project website) have separate designs. [`DESIGNS.md`](../DESIGNS.md) defines the dashboard's, which the driver app shares. [`landing-page/DESIGN.md`](../landing-page/DESIGN.md) defines the website's: ink, paper, and one signal orange, light only, with Geist display type and squared buttons. The two share only `public/favicon.svg`.
+`next-router/dashboard/` (the app that self-hosters deploy) and `landing-page/` (the project website) have separate designs. [`DESIGNS.md`](../DESIGNS.md) defines the dashboard's, which the driver app shares. [`landing-page/DESIGN.md`](../landing-page/DESIGN.md) defines the website's: ink, paper, and one signal orange, light only, with Geist display type and squared buttons. The two share only `public/favicon.svg` and the flags in `public/flags/`.
 
 Read `DESIGNS.md` before you change anything in `next-router/dashboard/src/`, and `landing-page/DESIGN.md` before you change anything in `landing-page/src/`.
 
@@ -8,7 +8,7 @@ Read `DESIGNS.md` before you change anything in `next-router/dashboard/src/`, an
 
 `scripts/check-design.sh` runs inside `scripts/check.sh`. It fails when you break one of these rules:
 
-1. **`public/favicon.svg` is identical in both apps.** It is also the dashboard's logo. Edit one, then copy it to the other.
+1. **`public/favicon.svg` and the language flags in `public/flags/` are identical in both apps.** The favicon is also the dashboard's logo. Each flag is `public/flags/<locale>.svg`, such as `en.svg`, and both language pickers show it. Edit one copy, then copy it to the other app. The flags hold raw colors, which is allowed because rule 2 scans only `src/`.
 2. **No raw colors outside the token files.** Each app has one: `next-router/dashboard/src/design.css` and `landing-page/src/site.css`. Hex, `rgb()`, and `hsl()` values anywhere else fail. Use `var(--token)`, or mix one for a tint: `color-mix(in srgb, var(--text) 10%, transparent)`. SVG presentation attributes such as `stroke=` cannot read variables, so set them through `style` or a class. If no token fits, add one to the app's token file and to its design doc in the same commit. In the dashboard, a new color is a `light-dark()` pair, because a fixed color is right in only one theme.
 3. **Dashboard styles never restyle a shared component.** A rule that starts with a class from `design.css`, such as `.btn-primary { ... }`, belongs in `design.css` only. To place a shared component, scope it with a parent selector, such as `.topbar .brand { margin-right: auto; }`.
 
@@ -53,4 +53,4 @@ The dashboard builds its interface from [shadcn/ui](https://ui.shadcn.com) compo
 	The script prints a warning when the page scrolls sideways. Use it rather than Chrome's `--window-size`, which cannot go below 500px.
 3. In the dashboard, capture both themes. Prefix the command with `COLOR_SCHEME=light` or `COLOR_SCHEME=dark` to emulate the OS setting, and look at each. The website has one light theme.
 4. If you changed the dashboard's theme store, the switch, or `index.html`, run `node scripts/e2e/theme.mjs <url>`. It checks the default, both overrides, a reload, and a bad saved value. If you changed the language store or its switch, run `node scripts/e2e/language.mjs <url>/sign-in` the same way.
-5. If you changed the website, run `node scripts/e2e/website.mjs <url>` against a build or dev server. It checks the hero, the section anchors, the industry tabs, the rail arrows, the legal pages, and console errors.
+5. If you changed the website, run `node scripts/e2e/website.mjs <url>` against a build or dev server. It checks the hero, the section anchors, the industry tabs, the rail arrows, the legal pages, the language menu and the saved language choice, and console errors.
