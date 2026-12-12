@@ -33,7 +33,7 @@ Read `AGENTS.md` first. Then read this file and every other doc in this folder b
 
 | Rule | Check | Defined in |
 | --- | --- | --- |
-| `favicon.svg` is identical in the website and the dashboard, and raw colors appear only in each app's token file | `scripts/check-design.sh` | [`ui.md`](ui.md) |
+| `favicon.svg` and `public/flags/` are identical in the website and the dashboard, and raw colors appear only in each app's token file | `scripts/check-design.sh` | [`ui.md`](ui.md) |
 | Colors come from design tokens, never raw hex | `scripts/check-design.sh` | [`ui.md`](ui.md) |
 | Apps never restyle a shared component | `scripts/check-design.sh` | [`ui.md`](ui.md) |
 | Dashboard code never reads a shadcn theme variable, and `tailwind.css` has no `:root` block | `scripts/check-design.sh` | [`ui.md`](ui.md) |
