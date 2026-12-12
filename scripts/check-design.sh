@@ -6,11 +6,14 @@ cd "$root"
 fail=0
 err() { echo "design: $*" >&2; fail=1; }
 
-# 1. The favicon, which is also the logo, is byte-identical in both apps.
+# 1. The favicon, which is also the logo, and the language flags in public/flags/ are byte-identical in both apps.
 for f in public/favicon.svg; do
   cmp -s "landing-page/$f" "next-router/dashboard/$f" ||
     err "landing-page/$f and next-router/dashboard/$f differ. Edit one, then copy it: cp landing-page/$f next-router/dashboard/$f"
 done
+diff -rq landing-page/public/flags next-router/dashboard/public/flags >/dev/null ||
+  err "landing-page/public/flags and next-router/dashboard/public/flags differ. Edit one, then copy it: cp -r landing-page/public/flags/. next-router/dashboard/public/flags/
+$(diff -rq landing-page/public/flags next-router/dashboard/public/flags 2>&1)"
 
 # 2. Colors come from tokens. Only each app's token file defines raw colors: next-router/dashboard/src/design.css, where each
 #    has a light and a dark value, and landing-page/src/site.css. For a tint, mix a token: color-mix(in srgb, var(--text) 10%, transparent).

@@ -1,6 +1,6 @@
 # Website design system
 
-This file defines the design of the Nextsci website in `landing-page/`: the landing page and the legal pages. The dashboard (Next Router) and the driver app follow [`../DESIGNS.md`](../DESIGNS.md) instead. The two systems share only the favicon.
+This file defines the design of the Nextsci website in `landing-page/`: the landing page and the legal pages. The dashboard (Next Router) and the driver app follow [`../DESIGNS.md`](../DESIGNS.md) instead. The two systems share only the favicon and the language flags in `public/flags/`.
 
 Every value below exists as a CSS custom property in [`src/site.css`](src/site.css). That file is the only one in `landing-page/src/` allowed to hold a raw color. `scripts/check-design.sh` fails when a color appears anywhere else. Use `var(--token)` in components. If no token fits, add one to `site.css` and to the tables here in the same commit.
 
@@ -120,7 +120,11 @@ An ink strip above the nav on every page: a 6px signal square, 12px text, and an
 
 The wordmark, five section links (14px, weight 500), and a small signal "Get in touch" button. `Nav` takes a tone: `media` sits inside the ink hero with links at `--white-70`, and `light` sits on paper with a hairline below. Below 760px the links hide.
 
-Left of the button, a language switch reads `EN / ID` in 12px mono and links to the same page in the other language. The current language is `--white` on the hero and `--ink` on paper. The other one and the slash are `--white-55` on the hero and `--text-muted` on paper. It stays visible on mobile.
+Left of the button, a language menu (`.lang-menu` in `site.css`) shows the current language's flag and code, such as `EN`, in 12px mono inside a 36px squared box: a 1px `--white-35` border on the hero and `--ink-15` on paper, like the ghost buttons. It is a `<details>` disclosure, so it opens and closes without JavaScript. Open, it lists every language as a real link to the same page in that language, with its flag and its name in its own language ("English", "Bahasa Indonesia"). The list sits on `--ink-800` with a `--white-10` border on the hero, and on `--white` with a `--border` hairline on paper. Links are `--white-70` or `--text-muted`, and the current one, marked `aria-current="page"`, is `--white` or `--ink` at weight 500. With JavaScript, pressing outside the menu or Escape closes it. It stays visible on mobile.
+
+Each flag is `public/flags/<locale>.svg`, the same files as the dashboard's, in a 16 by 12px `.flag` box with a 2px radius and a 1px `--ink-15` outline (`--white-18` on the hero), so Indonesia's white half shows on white. Its alt text is empty, because the code or name beside it says the language.
+
+Picking a language saves it in the browser (`src/hooks/useLocalePreference.ts`, a zustand store persisted under `nextsci.locale`). An unprefixed path such as `/` or `/terms/` is English only by default, so `src/main.tsx` sends a visitor who saved Indonesian to the same page under `/id/` before it hydrates. Paths under `/en/` and `/id/` name their language and never redirect.
 
 ### Hero
 
@@ -204,4 +208,4 @@ A 720px column on paper: a mono "Legal" tag, a `display-l` title, the updated da
 	node scripts/screenshot.mjs http://localhost:4173/ /tmp/site-390.png 390
 	```
 
-3. Run `node scripts/e2e/website.mjs http://localhost:4173`. It checks the hero and its scenes, the section anchors, the industry switcher, the rail arrows, the legal pages, the Indonesian pages and the language switch, sideways scrolling, and console errors.
+3. Run `node scripts/e2e/website.mjs http://localhost:4173`. It checks the hero and its scenes, the section anchors, the industry switcher, the rail arrows, the legal pages, the Indonesian pages, the language menu and the saved language choice, sideways scrolling, and console errors.

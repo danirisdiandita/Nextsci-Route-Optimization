@@ -1,5 +1,7 @@
-import { Fragment } from 'react'
-import { type Locale, localeHref, locales } from '../i18n'
+import { useRef } from 'react'
+import { useDismiss } from '../hooks/useDismiss'
+import { useLocalePreference } from '../hooks/useLocalePreference'
+import { flagSrc, type Locale, localeHref, localeNames, locales } from '../i18n'
 import { type PageId, pathIn } from '../pages'
 import { content } from './content'
 
@@ -12,17 +14,28 @@ export function Announcement({ locale }: { locale: Locale }) {
   )
 }
 
-function LanguageSwitch({ locale, page }: { locale: Locale; page: PageId }) {
+function LanguageMenu({ locale, page }: { locale: Locale; page: PageId }) {
+  const ref = useRef<HTMLDetailsElement>(null)
+  useDismiss(ref)
+  const { setLocale } = useLocalePreference()
   return (
-    <nav className="lang-switch" aria-label={content[locale].nav.language}>
-      {locales.map((l, i) => (
-        <Fragment key={l}>
-          {i > 0 && <span aria-hidden="true">/</span>}
-          <a href={pathIn(page, l)} hrefLang={l} lang={l} aria-current={l === locale ? 'page' : undefined}>
-            {l.toUpperCase()}
-          </a>
-        </Fragment>
-      ))}
+    <nav className="lang-menu" aria-label={content[locale].nav.language}>
+      <details ref={ref}>
+        <summary>
+          <img className="flag" src={flagSrc(locale)} width={16} height={12} alt="" />
+          {locale.toUpperCase()}
+        </summary>
+        <ul>
+          {locales.map((l) => (
+            <li key={l}>
+              <a href={pathIn(page, l)} hrefLang={l} lang={l} aria-current={l === locale ? 'page' : undefined} onClick={() => setLocale(l)}>
+                <img className="flag" src={flagSrc(l)} width={16} height={12} alt="" />
+                {localeNames[l]}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
     </nav>
   )
 }
@@ -45,7 +58,7 @@ export function Nav({ tone, locale, page }: { tone: 'media' | 'light'; locale: L
         </nav>
       </div>
       <div className="nav-right">
-        <LanguageSwitch locale={locale} page={page} />
+        <LanguageMenu locale={locale} page={page} />
         <a className="btn btn-sm btn-signal" href={contact.href}>
           {contact.label}
         </a>

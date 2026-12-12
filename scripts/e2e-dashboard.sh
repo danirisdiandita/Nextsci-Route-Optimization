@@ -3,8 +3,9 @@
 #   scripts/e2e-dashboard.sh [screenshot-dir]
 # Set COLOR_SCHEME=light or COLOR_SCHEME=dark to take the screenshots in that theme.
 # Set E2E_API_PORT, E2E_DASHBOARD_PORT, and E2E_CHROME_PORT to run beside another copy of this script.
-# Creates a throwaway database and user, starts Django and the dashboard on spare ports,
-# runs scripts/e2e/language.mjs, signin.mjs, tour.mjs, stops.mjs, setup.mjs, routes.mjs, and assistant.mjs, and removes everything it created, even when a step fails.
+# Creates a throwaway database with no users, starts Django and the dashboard on spare ports,
+# runs scripts/e2e/first-admin.mjs (which creates the master admin the other scripts sign in with), language.mjs, signin.mjs,
+# tour.mjs, stops.mjs, setup.mjs, routes.mjs, and assistant.mjs, and removes everything it created, even when a step fails.
 # Needs: PostgreSQL reachable with the credentials in next-router/.env, next-router/backend/.venv, next-router/dashboard/node_modules, Chrome.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -13,7 +14,7 @@ mkdir -p "$out"
 
 [[ -f "$root/next-router/.env" ]] && { set -a; . "$root/next-router/.env"; set +a; }
 export POSTGRES_DB="nextsci_e2e_$$"
-email="e2e-dispatcher@example.com"
+email="e2e-admin@example.com"
 password="e2e-$$-route-test"
 api_port="${E2E_API_PORT:-8777}" dash_port="${E2E_DASHBOARD_PORT:-5199}" cdp_port="${E2E_CHROME_PORT:-9333}"
 chrome="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
@@ -41,7 +42,6 @@ echo "== backend on :$api_port with database $POSTGRES_DB"
 PGPASSWORD="${POSTGRES_PASSWORD:-}" createdb -h "${POSTGRES_HOST:-localhost}" -p "${POSTGRES_PORT:-5432}" -U "${POSTGRES_USER:-postgres}" "$POSTGRES_DB"
 cd "$root/next-router/backend"
 .venv/bin/python manage.py migrate -v0
-.venv/bin/python manage.py shell -v0 -c "from django.contrib.auth import get_user_model as g; g().objects.create_user(email='$email', password='$password')"
 .venv/bin/python manage.py runserver "$api_port" >"$out/backend.log" 2>&1 &
 pids+=($!)
 
@@ -67,9 +67,12 @@ wait_for "http://localhost:$api_port/admin/login/"
 wait_for "http://localhost:$dash_port/"
 start_chrome
 
+echo "== first visit: create the master admin"
+node "$root/scripts/e2e/first-admin.mjs" "$cdp_port" "http://localhost:$dash_port/" "$out" "$email" "$password"
 echo "== English and Indonesian switch"
 node "$root/scripts/e2e/language.mjs" "http://localhost:$dash_port/sign-in"
 echo "== sign-in flow"
+start_chrome
 node "$root/scripts/e2e/signin.mjs" "$cdp_port" "http://localhost:$dash_port/" "$out" "$email" "$password"
 echo "== tour of every screen on the mock data"
 node "$root/scripts/e2e/tour.mjs" "$cdp_port" "http://localhost:$dash_port/" "$out" "$email" "$password"

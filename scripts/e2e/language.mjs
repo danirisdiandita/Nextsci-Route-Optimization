@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// End-to-end test of the dashboard's English and Indonesian switch in a running app.
+// End-to-end test of the dashboard's language dropdown in a running app.
 //   node scripts/e2e/language.mjs <url>
 // Works on the dashboard sign-in screen. The website switches language by path, which scripts/e2e/website.mjs tests. Exits 1 if any check fails.
 // Set CHROME to the browser binary if it is not in the default location.
@@ -44,22 +44,34 @@ try {
     })
   const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result.result.value
   const browserLanguage = (acceptLanguage) => send('Network.setUserAgentOverride', { userAgent: 'Mozilla/5.0 e2e', acceptLanguage })
+  // Waits for the form to render. A cold dev server can take longer than any fixed sleep.
   const open = async () => {
     await send('Page.navigate', { url })
-    await sleep(2000)
+    await sleep(300)
+    for (const end = Date.now() + 15000; Date.now() < end && !(await evaluate(`!!document.querySelector('button[type="submit"]')`)); ) await sleep(100)
   }
-  const click = async (label) => {
-    await evaluate(`document.querySelector('[aria-label="${label}"]').click()`)
-    await sleep(200)
+  // Presses like a mouse, since the dropdown opens on pointer events rather than a synthetic click().
+  const press = async (selector) => {
+    const box = await evaluate(`(() => { const r = document.querySelector('${selector}')?.getBoundingClientRect(); return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`)
+    if (!box) throw new Error(`nothing matches ${selector}`)
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, ...box, button: 'left', clickCount: 1 })
+    await sleep(250)
+  }
+  const options = () =>
+    evaluate(`JSON.stringify([...document.querySelectorAll('[role="option"]')].map((o) => ({
+      lang: o.getAttribute('lang'), name: o.textContent.trim(), flag: o.querySelector('img')?.naturalWidth > 0,
+    })))`).then(JSON.parse)
+  const choose = async (locale) => {
+    await press('[data-slot="select-trigger"]')
+    await press(`[role="option"][lang="${locale}"]`)
   }
   const state = () =>
     evaluate(`JSON.stringify({
       lang: document.documentElement.lang,
       submit: document.querySelector('button[type="submit"]')?.textContent.trim() ?? null,
       saved: JSON.parse(localStorage.getItem('nextsci.locale'))?.state?.locale ?? null,
-      pressed: [...document.querySelectorAll('[aria-label="English"], [aria-label="Bahasa Indonesia"]')]
-        .filter((b) => b.getAttribute('aria-pressed') === 'true')
-        .map((b) => b.getAttribute('aria-label')),
+      shown: document.querySelector('[data-slot="select-trigger"] [lang]')?.getAttribute('lang') ?? null,
+      flag: document.querySelector('[data-slot="select-trigger"] img')?.naturalWidth > 0,
     })`).then(JSON.parse)
   const check = async (name, want) => {
     const got = await state()
@@ -73,25 +85,30 @@ try {
   await browserLanguage('id-ID,id;q=0.9')
   await open()
   const indonesian = await state()
-  await check('an Indonesian browser opens in Indonesian, and nothing is saved until the user picks', { lang: 'id', saved: null, pressed: ['Bahasa Indonesia'] })
-  await click('English')
-  await check('choosing English switches the page', { lang: 'en', saved: 'en', pressed: ['English'] })
+  await check('an Indonesian browser opens in Indonesian, and nothing is saved until the user picks', { lang: 'id', saved: null, shown: 'id', flag: true })
+  await press('[data-slot="select-trigger"]')
+  const listed = await options()
+  const wantListed = [{ lang: 'en', name: 'English', flag: true }, { lang: 'id', name: 'Bahasa Indonesia', flag: true }]
+  if (JSON.stringify(listed) !== JSON.stringify(wantListed)) failed++
+  console.log(`${JSON.stringify(listed) === JSON.stringify(wantListed) ? 'ok  ' : 'FAIL'} the dropdown lists each language with its flag  got ${JSON.stringify(listed)}`)
+  await press('[role="option"][lang="en"]')
+  await check('choosing English switches the page', { lang: 'en', saved: 'en', shown: 'en' })
   const english = await state()
   if (english.submit === indonesian.submit) {
     failed++
     console.log(`FAIL the sign-in button changed language  got ${JSON.stringify(english.submit)} both times`)
   } else console.log(`ok   the sign-in button changed language  ${JSON.stringify(indonesian.submit)} → ${JSON.stringify(english.submit)}`)
   await open()
-  await check('the English choice survives a reload in an Indonesian browser', { lang: 'en', submit: english.submit, pressed: ['English'] })
-  await click('Bahasa Indonesia')
+  await check('the English choice survives a reload in an Indonesian browser', { lang: 'en', submit: english.submit, shown: 'en' })
+  await choose('id')
   await check('choosing Indonesian switches back', { lang: 'id', saved: 'id', submit: indonesian.submit })
   await evaluate(`localStorage.removeItem('nextsci.locale')`)
   await browserLanguage('ja-JP,ja;q=0.9')
   await open()
-  await check('a browser in another language opens in English', { lang: 'en', submit: english.submit, pressed: ['English'] })
+  await check('a browser in another language opens in English', { lang: 'en', submit: english.submit, shown: 'en' })
   await evaluate(`localStorage.setItem('nextsci.locale', '{"state":{"locale":"fr"},"version":0}')`)
   await open()
-  await check('an invalid saved value falls back to the browser language', { lang: 'en', pressed: ['English'] })
+  await check('an invalid saved value falls back to the browser language', { lang: 'en', shown: 'en' })
   await send('Browser.close')
 } finally {
   if (browser.exitCode === null) {
