@@ -1,15 +1,30 @@
 # Create the master admin and sign in
 
-The dashboard has no sign-up page. Every account starts on the server. The first account you create is the master admin, a Django superuser. The master admin can sign in to the dashboard and to the Django admin site, and can create accounts for everyone else.
+The dashboard has no sign-up page. The first account is the master admin, a Django superuser. You create it in the dashboard on its first visit, or with `createsuperuser` on the server. The master admin can sign in to the dashboard and to the Django admin site, and can create accounts for everyone else.
 
 Accounts use an email address and a password. There is no username.
 
 ## Before you start
 
 - The API server runs and has applied its migrations. With Docker Compose, the `backend` service does this when it starts. Without Docker, run `moon run backend:migrate`, or `.venv/bin/python manage.py migrate` in `next-router/backend/`. `moon run backend:createsuperuser` applies them for you.
-- You know which way you run the stack: with Docker Compose, or directly on your computer. Each step below shows both.
+- You know which way you run the stack: with Docker Compose, or directly on your computer. The server commands below show both.
 
 ## 1. Create the master admin
+
+> [!WARNING]
+> Until the server has a master admin, anyone who opens the dashboard can create one. On a server that the internet can reach, create the master admin in the dashboard right after you deploy. Or create it with `createsuperuser` before you expose the server.
+
+### In the dashboard
+
+1. Open the dashboard. In development it runs at http://localhost:5174.
+2. The dashboard opens **Create the master admin**, because the server has no admin yet. Enter your email address and a password, and enter the password again to confirm it.
+3. Select **Create admin**. The dashboard signs you in as the master admin and opens **Get started**, the setup checklist.
+
+The server checks the password against its password rules: at least 8 characters, not a common password, not only digits, and not close to the email address. When it refuses a password, the dashboard shows the reason.
+
+After the server has an active superuser, the dashboard opens the sign-in screen instead, and the server refuses to create another admin this way. This holds for a superuser from `createsuperuser` too. If every superuser is deleted or made inactive, the dashboard offers **Create the master admin** again.
+
+### On the server
 
 Run `createsuperuser`. It asks for an email address and a password, then prints `Superuser created successfully.`
 

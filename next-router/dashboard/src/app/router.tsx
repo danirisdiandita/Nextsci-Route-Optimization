@@ -12,7 +12,8 @@ import type { DepotId, DriverId, OrderId, OrderImportId } from '@/api/types'
 import { AppShell } from '@/app/shell/AppShell'
 import { NotFound } from '@/app/shell/NotFound'
 import { TodayPage } from '@/features/assistant/components/TodayPage'
-import { restoreSession } from '@/features/auth/api'
+import { getFirstAdminStatus, restoreSession } from '@/features/auth/api'
+import { CreateAdminPage } from '@/features/auth/components/CreateAdminPage'
 import { SignInPage } from '@/features/auth/components/SignInPage'
 import { DepotPage } from '@/features/depots/components/DepotPage'
 import { DepotsPage } from '@/features/depots/components/DepotsPage'
@@ -38,6 +39,10 @@ import { queryKeys } from '@/lib/queryKeys'
 const session = (queryClient: QueryClient) =>
   queryClient.query({ queryKey: queryKeys.session, queryFn: restoreSession, staleTime: Infinity })
 
+// Until the server has an admin, the first visitor creates one instead of signing in. Creating it writes false.
+const needsFirstAdmin = (queryClient: QueryClient) =>
+  queryClient.query({ queryKey: queryKeys.firstAdmin, queryFn: getFirstAdminStatus, staleTime: Infinity })
+
 // A redirect target must stay on this origin: a path such as /drivers, never //evil.example or a full URL.
 const isSafeRedirect = (value: unknown): value is string =>
   typeof value === 'string' && value.startsWith('/') && new URL(value, location.origin).origin === location.origin
@@ -54,8 +59,19 @@ const signInRoute = createRoute({
   }),
   beforeLoad: async ({ context, search }) => {
     if (await session(context.queryClient)) throw redirect({ href: search.redirect ?? '/' })
+    if (await needsFirstAdmin(context.queryClient)) throw redirect({ to: '/create-admin' })
   },
   component: SignInPage,
+})
+
+const createAdminRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/create-admin',
+  beforeLoad: async ({ context }) => {
+    if (await session(context.queryClient)) throw redirect({ to: '/' })
+    if (!(await needsFirstAdmin(context.queryClient))) throw redirect({ to: '/sign-in' })
+  },
+  component: CreateAdminPage,
 })
 
 // A workspace that has never planned a day opens on the setup checklist. Otherwise it opens on Today.
@@ -68,7 +84,7 @@ const indexRoute = createRoute({
   },
 })
 
-// Every screen except sign-in sits in the shell, and only a signed-in user reaches it.
+// Every screen except sign-in and create-admin sits in the shell, and only a signed-in user reaches it.
 const signedInRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'signed-in',
@@ -119,6 +135,7 @@ const shellRoute = <const TPath extends string>(path: TPath, component: () => Re
 
 const routeTree = rootRoute.addChildren([
   signInRoute,
+  createAdminRoute,
   indexRoute,
   signedInRoute.addChildren([
     shellRoute('/today', TodayPage),
