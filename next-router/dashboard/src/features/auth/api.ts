@@ -82,6 +82,42 @@ export async function restoreSession(): Promise<SignedIn | null> {
   return signedIn
 }
 
+/** True while the server has no admin, so the first visitor creates one. False when the server cannot be reached. */
+export async function getFirstAdminStatus(): Promise<boolean> {
+  try {
+    const res = await fetch(`${API}/first-admin/`)
+    const body: unknown = await res.json()
+    return res.ok && isRecord(body) && body.needs_admin === true
+  } catch {
+    return false
+  }
+}
+
+/** Someone created the master admin first. Sign in instead. */
+export class AdminExistsError extends Error {}
+
+/** The server's reasons for refusing the email or the password, joined into one message. */
+function fieldErrors(body: unknown): string | null {
+  if (!isRecord(body)) return null
+  const messages = [body.email, body.password].flatMap((v) => (Array.isArray(v) ? v.filter((m) => typeof m === 'string') : []))
+  return messages.length ? messages.join(' ') : null
+}
+
+/** Creates the master admin on a server that has none, and stores its session. Throws like `signIn`, and AdminExistsError once an admin exists. */
+export async function createFirstAdmin(email: string, password: string, t: AuthMessages['errors']): Promise<SignedIn> {
+  const res = await post('/first-admin/', { email, password })
+  if (!res) throw new Error(t.unreachable)
+  if (res.status === 409) throw new AdminExistsError(t.adminExists)
+  const body: unknown = await res.json().catch(() => null)
+  if (res.status === 400) throw new Error(fieldErrors(body) ?? t.createStatus(res.status))
+  if (!res.ok) throw new Error(t.createStatus(res.status))
+  if (!isSession(body)) throw new Error(t.unexpected)
+  const signedIn = await resume(body)
+  if (!signedIn) throw new Error(t.account)
+  saveSession(signedIn.session)
+  return signedIn
+}
+
 /** Signs in and stores the session. Throws an Error with a message to show the user, written with `t`. */
 export async function signIn(email: string, password: string, t: AuthMessages['errors']): Promise<SignedIn> {
   const res = await post('/token/', { email, password })

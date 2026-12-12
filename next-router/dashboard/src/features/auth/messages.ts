@@ -10,6 +10,17 @@ const en = {
     submit: 'Sign in',
     submitting: 'Signing in…',
   },
+  createAdmin: {
+    pageTitle: 'Create the master admin · Next Router',
+    heading: 'Create the master admin',
+    intro: 'This server has no admin yet. The account you create here can add accounts for your team.',
+    email: 'Email',
+    password: 'Password',
+    confirm: 'Confirm password',
+    mismatch: 'The passwords do not match.',
+    submit: 'Create admin',
+    submitting: 'Creating admin…',
+  },
   brand: {
     by: 'by Nextsci',
     eyebrow: 'Open-source route planning',
@@ -27,6 +38,8 @@ const en = {
     status: (status: number) => `The server could not sign you in (HTTP ${status}).`,
     unexpected: 'The server sent an unexpected response.',
     account: 'Signed in, but the server could not load your account.',
+    adminExists: 'The master admin already exists. Sign in with that account.',
+    createStatus: (status: number) => `The server could not create the admin (HTTP ${status}).`,
   },
 }
 
@@ -43,6 +56,17 @@ export const authMessages: Messages<AuthMessages> = {
       password: 'Kata sandi',
       submit: 'Masuk',
       submitting: 'Sedang masuk…',
+    },
+    createAdmin: {
+      pageTitle: 'Buat admin utama · Next Router',
+      heading: 'Buat admin utama',
+      intro: 'Server ini belum memiliki admin. Akun yang Anda buat di sini dapat menambahkan akun untuk tim Anda.',
+      email: 'Email',
+      password: 'Kata sandi',
+      confirm: 'Konfirmasi kata sandi',
+      mismatch: 'Kata sandi tidak cocok.',
+      submit: 'Buat admin',
+      submitting: 'Sedang membuat admin…',
     },
     brand: {
       by: 'oleh Nextsci',
@@ -61,6 +85,8 @@ export const authMessages: Messages<AuthMessages> = {
       status: (status) => `Server tidak dapat memproses permintaan masuk Anda (HTTP ${status}).`,
       unexpected: 'Server mengirim respons yang tidak terduga.',
       account: 'Berhasil masuk, tetapi server tidak dapat memuat akun Anda.',
+      adminExists: 'Admin utama sudah ada. Masuk dengan akun tersebut.',
+      createStatus: (status) => `Server tidak dapat membuat admin (HTTP ${status}).`,
     },
   },
 }

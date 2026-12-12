@@ -143,13 +143,13 @@ This runs every Next Router service in containers and needs nothing but Docker.
 	docker compose up --build
 	```
 
-4. Create the master admin. The dashboard has no sign-up page, so accounts come from the server. The command asks for an email address and a password.
+4. Open http://localhost:5174. The server has no account yet, so the dashboard asks you to create the master admin. Enter an email address and a password. To create the admin from the server instead, run this command before you open the dashboard:
 
 	```bash
 	docker compose exec router-backend python manage.py createsuperuser
 	```
 
-5. Open http://localhost:5174 and sign in. To add accounts for your team, follow [Create the master admin and sign in](docs/admin.md).
+5. Use the dashboard as the master admin. To add accounts for your team, follow [Create the master admin and sign in](docs/admin.md).
 
 > [!TIP]
 > To open the driver app in Expo Go on your phone, set `HOST_LAN_IP` in `next-router/.env` to your computer's LAN address, such as `192.168.1.20`. Then scan the QR code in the `router-mobile` service logs.
@@ -159,7 +159,7 @@ This runs every Next Router service in containers and needs nothing but Docker.
 
 ### Run it without Docker
 
-Use this for faster reloads and a debugger. `moon run router:dev` starts the database container and runs the API and the dashboard on your machine. For the driver app it runs `expo run:android`, which generates `next-router/mobile/android/`, builds a debug APK, starts your first Android emulator if no device is connected, installs the app, and serves it from Metro. The first build takes a few minutes. Later runs reuse the Gradle cache. Before you first sign in, create the master admin. The task applies migrations first, then asks for an email address and a password:
+Use this for faster reloads and a debugger. `moon run router:dev` starts the database container and runs the API and the dashboard on your machine. For the driver app it runs `expo run:android`, which generates `next-router/mobile/android/`, builds a debug APK, starts your first Android emulator if no device is connected, installs the app, and serves it from Metro. The first build takes a few minutes. Later runs reuse the Gradle cache. The dashboard's first visit creates the master admin. To create it from the command line instead, run this task. It applies migrations first, then asks for an email address and a password:
 
 ```bash
 moon run backend:createsuperuser

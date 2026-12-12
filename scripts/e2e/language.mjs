@@ -44,9 +44,11 @@ try {
     })
   const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result.result.value
   const browserLanguage = (acceptLanguage) => send('Network.setUserAgentOverride', { userAgent: 'Mozilla/5.0 e2e', acceptLanguage })
+  // Waits for the form to render. A cold dev server can take longer than any fixed sleep.
   const open = async () => {
     await send('Page.navigate', { url })
-    await sleep(2000)
+    await sleep(300)
+    for (const end = Date.now() + 15000; Date.now() < end && !(await evaluate(`!!document.querySelector('button[type="submit"]')`)); ) await sleep(100)
   }
   const click = async (label) => {
     await evaluate(`document.querySelector('[aria-label="${label}"]').click()`)

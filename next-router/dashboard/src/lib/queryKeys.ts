@@ -5,6 +5,7 @@ import type { DepotId, DriverId, OrderId, OrderImportId, PlanChangeOp, PlanId, V
 // edits draft routes), so every mutation invalidates the whole prefix through useWorkspaceMutation.
 export const queryKeys = {
   session: ['session'] as const,
+  firstAdmin: ['first-admin'] as const,
   workspace: ['workspace'] as const,
   workspaceSummary: ['workspace', 'summary'] as const,
   depots: ['workspace', 'depot'] as const,
