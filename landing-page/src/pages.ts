@@ -20,8 +20,9 @@ export const pages: Page[] = [
   ...ids.map((id) => page(id, 'en', `/en${englishPaths[id]}`)),
 ]
 
-export function pageFromPath(pathname: string): { page: PageId; locale: Locale } {
+/** The page and locale a URL shows. `chosen` is false only for an unprefixed English path, which is English by default, not by choice. */
+export function pageFromPath(pathname: string): { page: PageId; locale: Locale; chosen: boolean } {
   const path = (pathname.endsWith('/') ? pathname : `${pathname}/`).toLowerCase()
   const found = pages.find((p) => p.path === path)
-  return found ? { page: found.id, locale: found.locale } : { page: 'home', locale: 'en' }
+  return found ? { page: found.id, locale: found.locale, chosen: found.path !== pathIn(found.id, 'en') } : { page: 'home', locale: 'en', chosen: true }
 }

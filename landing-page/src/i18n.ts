@@ -2,6 +2,14 @@ export type Locale = 'en' | 'id'
 
 export const locales: Locale[] = ['en', 'id']
 
+export const isLocale = (value: unknown): value is Locale => locales.includes(value as Locale)
+
+/** Each locale's name in its own language, as the language menu lists it. */
+export const localeNames: Record<Locale, string> = { en: 'English', id: 'Bahasa Indonesia' }
+
+/** Each locale's flag, in public/flags/. The dashboard ships the same files. */
+export const flagSrc = (locale: Locale) => `/flags/${locale}.svg`
+
 /** English is the default and lives at the site root. Every other locale lives in its own folder. */
 export const localePrefix: Record<Locale, string> = { en: '', id: '/id' }
 
