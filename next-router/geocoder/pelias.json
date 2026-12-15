@@ -34,6 +34,10 @@
       "leveldbpath": "/tmp",
       "datapath": "/data/openstreetmap",
       "import": [{ "filename": "yogyakarta-latest.osm.pbf" }]
+    },
+    "polyline": {
+      "datapath": "/data/polylines",
+      "files": ["extract.0sv"]
     }
   }
 }
