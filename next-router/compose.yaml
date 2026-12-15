@@ -162,3 +162,9 @@ services:
     profiles: [geocoder-import]
     user: "${PELIAS_USER:-1000:1000}"
     volumes: *pelias-volumes
+
+  pelias-polylines:
+    image: pelias/polylines:master
+    profiles: [geocoder-import]
+    user: "${PELIAS_USER:-1000:1000}"
+    volumes: *pelias-volumes
