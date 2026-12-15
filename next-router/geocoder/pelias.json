@@ -1,0 +1,39 @@
+{
+  "logger": { "level": "info", "timestamp": false },
+  "esclient": {
+    "apiVersion": "7.5",
+    "hosts": [{ "host": "pelias-elasticsearch" }]
+  },
+  "elasticsearch": {
+    "settings": {
+      "index": { "refresh_interval": "10s", "number_of_replicas": "0", "number_of_shards": "1" }
+    }
+  },
+  "api": {
+    "services": {
+      "placeholder": { "url": "http://pelias-placeholder:4100" },
+      "pip": { "url": "http://pelias-pip:4200" },
+      "libpostal": { "url": "http://pelias-libpostal:4400" }
+    },
+    "defaultParameters": {
+      "focus.point.lat": -7.797,
+      "focus.point.lon": 110.370
+    }
+  },
+  "imports": {
+    "adminLookup": { "enabled": true },
+    "whosonfirst": {
+      "datapath": "/data/whosonfirst",
+      "countryCode": "ID",
+      "importPostalcodes": true
+    },
+    "openstreetmap": {
+      "download": [
+        { "sourceURL": "https://download.openstreetmap.fr/extracts/asia/indonesia/yogyakarta-latest.osm.pbf" }
+      ],
+      "leveldbpath": "/tmp",
+      "datapath": "/data/openstreetmap",
+      "import": [{ "filename": "yogyakarta-latest.osm.pbf" }]
+    }
+  }
+}

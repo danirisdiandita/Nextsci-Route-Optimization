@@ -1,6 +1,8 @@
 # Next Router local stack. Run these from next-router/, and copy .env.example to .env here to override defaults.
 # Start everything: docker compose up --build
 # Start only the database: docker compose up -d router-db
+# The Pelias geocoder sits behind the geocoder profile, so the commands above never start it.
+# Load its data and start it: ../scripts/geocoder.sh (from the repository root: scripts/geocoder.sh)
 services:
   router-db:
     container_name: router-db
@@ -67,3 +69,96 @@ services:
     tty: true
     depends_on:
       - router-backend
+
+  # Pelias geocoder, from github.com/pelias/docker. Config in geocoder/pelias.json, data in ./pelias-data.
+  pelias-elasticsearch:
+    container_name: pelias-elasticsearch
+    image: pelias/elasticsearch:8.19.25
+    profiles: [geocoder]
+    user: "${PELIAS_USER:-1000:1000}"
+    restart: unless-stopped
+    environment:
+      ES_JAVA_OPTS: "-Xms${PELIAS_ES_HEAP:-1g} -Xmx${PELIAS_ES_HEAP:-1g}"
+      # Absolute free-space limits: the default 90% high watermark blocks a large, mostly full disk.
+      cluster.routing.allocation.disk.watermark.low: 5gb
+      cluster.routing.allocation.disk.watermark.high: 3gb
+      cluster.routing.allocation.disk.watermark.flood_stage: 2gb
+    volumes:
+      - ./pelias-data/elasticsearch:/usr/share/elasticsearch/data
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+      nofile: { soft: 65536, hard: 65536 }
+    cap_add: [IPC_LOCK]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s'"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  pelias-libpostal:
+    container_name: pelias-libpostal
+    image: pelias/libpostal-service
+    profiles: [geocoder]
+    user: "${PELIAS_USER:-1000:1000}"
+    restart: unless-stopped
+
+  pelias-placeholder:
+    container_name: pelias-placeholder
+    image: pelias/placeholder:master
+    profiles: [geocoder]
+    user: "${PELIAS_USER:-1000:1000}"
+    restart: unless-stopped
+    environment: [PORT=4100]
+    volumes: &pelias-volumes
+      - ./geocoder/pelias.json:/code/pelias.json:ro
+      - ./pelias-data:/data
+
+  pelias-pip:
+    container_name: pelias-pip
+    image: pelias/pip-service:master
+    profiles: [geocoder]
+    user: "${PELIAS_USER:-1000:1000}"
+    restart: unless-stopped
+    environment: [PORT=4200]
+    volumes: *pelias-volumes
+
+  pelias-api:
+    container_name: pelias-api
+    image: pelias/api:master
+    profiles: [geocoder]
+    user: "${PELIAS_USER:-1000:1000}"
+    restart: unless-stopped
+    environment: [PORT=4000]
+    ports:
+      - "${PELIAS_API_PORT:-4000}:4000"
+    volumes:
+      - ./geocoder/pelias.json:/code/pelias.json:ro
+    depends_on:
+      pelias-elasticsearch:
+        condition: service_healthy
+      pelias-libpostal:
+        condition: service_started
+      pelias-placeholder:
+        condition: service_started
+      pelias-pip:
+        condition: service_started
+
+  # One-shot jobs that scripts/geocoder.sh runs with docker compose run.
+  pelias-schema:
+    image: pelias/schema:master
+    profiles: [geocoder-import]
+    user: "${PELIAS_USER:-1000:1000}"
+    volumes:
+      - ./geocoder/pelias.json:/code/pelias.json:ro
+
+  pelias-whosonfirst:
+    image: pelias/whosonfirst:master
+    profiles: [geocoder-import]
+    user: "${PELIAS_USER:-1000:1000}"
+    volumes: *pelias-volumes
+
+  pelias-openstreetmap:
+    image: pelias/openstreetmap:master
+    profiles: [geocoder-import]
+    user: "${PELIAS_USER:-1000:1000}"
+    volumes: *pelias-volumes
