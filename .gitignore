@@ -10,8 +10,5 @@
 # Postgres data from the router-db service (next-router/compose.yaml bind-mounts it here)
 pgdata/
 
-# Pelias geocoder data (next-router/compose.yaml bind-mounts it, scripts/geocoder.sh fills it)
-pelias-data/
-
 # Local task plans, one per person (.agents/plan.md)
 /plan/
